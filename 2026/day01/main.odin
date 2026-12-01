@@ -1,62 +1,39 @@
 package main
 
+import "core:slice"
 import "aoc:array"
 import "core:fmt"
 import aoc "aoc:app"
 
-get_highest ::proc(m: map[int]int) -> int {
-	idx := -1
-	val := min(int)
-
-	for k, v in m {
-		if v >= val {
-			val = v
-			idx = k
-		}
-	}
-
-	return idx
-}
-
-get_lowest :: proc(m: map[int]int) -> int {
-	idx := -1
-	val := max(int)
-
-	for k, v in m {
-		if v <= val {
-			val = v
-			idx = k
-		}
-	}
-
-	return idx
+entry :: struct {
+	key: int,
+	val: int,
 }
 
 part1 :: proc(input: []string) -> string {
 	nums := array.map_to_int(input)
 
-	counts := make(map[int]int)
-	defer delete(counts)
+	count := make(map[int]int)
+	highest := make([dynamic]entry)
+
+	defer delete(count)
+	defer delete(highest)
 
 	for line in nums {
-		n, ok := counts[line]
-		if !ok {
-			n = 0
+		if val, ok := &count[line]; ok {
+			val^ += 1
+		} else {
+			count[line] = 1
 		}
-
-		n += 1
-
-		counts[line] = n
 	}
+
+	for k, v in count do append(&highest, entry{k, v})
+
+	slice.sort_by(highest[:], proc(a, b: entry) -> bool { return a.val > b.val})
 
 	res := 1
 
-	for i in 0..<3 {
-		highest := get_highest(counts)
-		delete_key(&counts, highest)
-
-		res *= highest
-	}
+	for i in 0..<3 do res *= highest[i].key
 
 	return fmt.aprintf("%d", res)
 }
@@ -64,28 +41,26 @@ part1 :: proc(input: []string) -> string {
 part2 :: proc(input: []string) -> string {
 	nums := array.map_to_int(input)
 
-	counts := make(map[int]int)
-	defer delete(counts)
+	count := make(map[int]int)
+	lowest := make([dynamic]entry)
+
+	defer delete(count)
+	defer delete(lowest)
 
 	for line in nums {
-		n, ok := counts[line]
-		if !ok {
-			n = 0
+		if val, ok := &count[line]; ok {
+			val^ += 1
+		} else {
+			count[line] = 1
 		}
-
-		n += 1
-
-		counts[line] = n
 	}
+
+	for k, v in count do append(&lowest, entry{k, v})
+
+	slice.sort_by(lowest[:], proc(a, b: entry) -> bool { return a.val < b.val})
 
 	res := 1
-
-	for i in 0..<3 {
-		lowest := get_lowest(counts)
-		delete_key(&counts, lowest)
-
-		res *= lowest
-	}
+	for i in 0..<3 do res *= lowest[i].key
 
 	return fmt.aprintf("%d", res)
 }
