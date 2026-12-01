@@ -1,14 +1,12 @@
 package main
 
-import "core:math/bits"
-import "core:math"
-import "core:strconv"
+import "aoc:array"
 import "core:fmt"
 import aoc "aoc:app"
 
-get_highest ::proc(m: map[string]int) -> string {
-	idx := ""
-	val := 0
+get_highest ::proc(m: map[int]int) -> int {
+	idx := -1
+	val := min(int)
 
 	for k, v in m {
 		if v >= val {
@@ -20,9 +18,9 @@ get_highest ::proc(m: map[string]int) -> string {
 	return idx
 }
 
-get_lowest :: proc(m: map[string]int) -> string {
-	idx := ""
-	val := bits.I32_MAX
+get_lowest :: proc(m: map[int]int) -> int {
+	idx := -1
+	val := max(int)
 
 	for k, v in m {
 		if v <= val {
@@ -35,10 +33,12 @@ get_lowest :: proc(m: map[string]int) -> string {
 }
 
 part1 :: proc(input: []string) -> string {
-	counts := make(map[string]int)
+	nums := array.map_to_int(input)
+
+	counts := make(map[int]int)
 	defer delete(counts)
 
-	for line in input {
+	for line in nums {
 		n, ok := counts[line]
 		if !ok {
 			n = 0
@@ -53,22 +53,21 @@ part1 :: proc(input: []string) -> string {
 
 	for i in 0..<3 {
 		highest := get_highest(counts)
-
 		delete_key(&counts, highest)
 
-		num, _ := strconv.parse_int(highest, 10)
-
-		res *= num
+		res *= highest
 	}
 
 	return fmt.aprintf("%d", res)
 }
 
 part2 :: proc(input: []string) -> string {
-	counts := make(map[string]int)
+	nums := array.map_to_int(input)
+
+	counts := make(map[int]int)
 	defer delete(counts)
 
-	for line in input {
+	for line in nums {
 		n, ok := counts[line]
 		if !ok {
 			n = 0
@@ -82,13 +81,10 @@ part2 :: proc(input: []string) -> string {
 	res := 1
 
 	for i in 0..<3 {
-		highest := get_lowest(counts)
+		lowest := get_lowest(counts)
+		delete_key(&counts, lowest)
 
-		delete_key(&counts, highest)
-
-		num, _ := strconv.parse_int(highest, 10)
-
-		res *= num
+		res *= lowest
 	}
 
 	return fmt.aprintf("%d", res)
