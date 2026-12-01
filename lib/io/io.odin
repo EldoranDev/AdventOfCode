@@ -4,42 +4,36 @@ import "core:os"
 import "core:strings"
 import "core:fmt"
 
+// Reads the input file and splits it into lines.
+// The returned lines are slices into `buffer` (no per-line copies), so they
+// stay valid only as long as `buffer` is alive. Free both with `delete`.
 read_input :: proc(
 	year: int,
 	day: int,
 	test: bool,
 	allocator := context.allocator,
-) -> ([]string, bool) {
+) -> (lines: []string, buffer: []byte, ok: bool) {
 	postfix := test ? "in-test" : "in"
-	path := fmt.aprintf(
-		"inputs/%d/%02d.%s",
-		year,
-		day,
-		postfix,
-		allocator = allocator,
-	)
-	defer delete(path, allocator)
+	path := fmt.tprintf("inputs/%d/%02d.%s", year, day, postfix)
 
 	data, err := os.read_entire_file(path, allocator)
-
 	if err != nil {
 		fmt.eprintf("%v", err)
-		return nil, false
+		return nil, nil, false
 	}
-	defer delete(data, allocator)
 
-	lines: [dynamic]string
+	list := make([dynamic]string, 0, strings.count(string(data), "\n") + 1, allocator)
 
 	it := string(data)
 	for line in strings.split_lines_iterator(&it) {
-		append(&lines, strings.clone(line, allocator))
+		append(&list, line)
 	}
 
-	if lines[len(lines) - 1] == "" {
-		pop_dynamic_array(&lines)
+	if len(list) > 0 && list[len(list) - 1] == "" {
+		pop(&list)
 	}
 
-	return lines[:], true
+	return list[:], data, true
 }
 
 get_input_groups :: proc (
