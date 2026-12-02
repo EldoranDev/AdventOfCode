@@ -6,10 +6,55 @@ import "core:strings"
 import "core:fmt"
 import aoc "aoc:app"
 
-Waypoints :: []u8{ 'r', 'o', 'y', 'g', 'b', 'v'}
+Waypoints :: enum u8 {
+	R = 'r',
+	O = 'o',
+	Y = 'y',
+	G = 'g',
+	B = 'b',
+	V = 'v',
+}
 
-get_distance :: proc (a, b: int) -> int {
-	d := b - a
+get_pos :: #force_inline proc (a: Waypoints) -> int {
+	switch a {
+	case .R:
+		return 0
+	case .O:
+		return 1
+	case .Y:
+		return 2
+	case .G:
+		return 3
+	case .B:
+		return 4
+	case .V:
+		return 5
+	}
+
+	return -1
+}
+
+get_key :: #force_inline proc (a: Waypoints) -> int {
+	switch a {
+	case .R:
+		return 0
+	case .O:
+		return 5
+	case .Y:
+		return 4
+	case .G:
+		return 3
+	case .B:
+		return 2
+	case .V:
+		return 1
+	}
+
+	return -1
+}
+
+get_distance :: proc (a, b: Waypoints) -> int {
+	d := get_pos(b) - get_pos(a)
 
 	if d == 0 {
 		d = 6
@@ -21,15 +66,12 @@ get_distance :: proc (a, b: int) -> int {
 }
 
 part1 :: proc(input: []string) -> string {
-	inp := array.map_to(strings.split(input[0], ""), proc(c: string) -> int {
-		i, _ := slice.linear_search(Waypoints, c[0])
-		return i
-	})
-
 	dist := 0
-	pos := 0
+	pos : Waypoints = .R
 
-	for n in inp {
+	for c in input[0] {
+		n := Waypoints(c)
+
 		dist += get_distance(pos, n)
 		pos = n
 	}
@@ -38,36 +80,33 @@ part1 :: proc(input: []string) -> string {
 }
 
 part2 :: proc(input: []string) -> string {
-	inp := array.map_to(strings.split(input[0], ""), proc(c: string) -> int {
-		i, _ := slice.linear_search(Waypoints, c[0])
-		return i
+	inp := array.map_to(strings.split(input[0], ""), proc(c: string) -> Waypoints {
+		return Waypoints(c[0])
 	})
 
+	C := [6]int {}
+
+	for j in inp do C[get_key(j)] += 1
+
+	for m in 1..<6 {
+		C[m] += C[m-1]
+	}
+
+	B := make([]Waypoints, len(inp))
+
+	for j := len(inp)-1; j >= 0; j -= 1 {
+		B[C[get_key(inp[j])]-1] = inp[j]
+		C[get_key(inp[j])] -= 1
+	}
+
 	dist := 0
-	pos := 0
+	pos : Waypoints = .R
 
-	for len(inp) > 0 {
-		slice.sort_by_cmp_with_data(inp, proc(a, b: int, data: rawptr) -> slice.Ordering {
-			pos := (^int)(data)
+	for c in B {
+		n := Waypoints(c)
 
-			ad := get_distance(pos^, a)
-			bd := get_distance(pos^, b)
-
-			switch true {
-				case ad == bd:
-					return .Equal
-				case ad < bd:
-					return .Greater
-				case ad > bd:
-					return .Less
-			}
-			return .Equal
-		}, rawptr(&pos))
-
-		dist += get_distance(pos, inp[0])
-		pos = inp[0]
-
-		inp = inp[1:]
+		dist += get_distance(pos, n)
+		pos = n
 	}
 
     return fmt.aprintf("%d", dist)
