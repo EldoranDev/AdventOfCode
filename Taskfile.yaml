@@ -20,6 +20,14 @@ tasks:
         {{ .COLLECTION }}
         -- {{.CLI_ARGS}}
 
+  run:opt:
+    desc: "Run a day's solution in optimized conifg"
+    cmds:
+      - >
+        odin run ./{{.YEAR}}/day{{.DAY_PADDED}}
+        {{ .COLLECTION }}
+        -o:speed
+        -- {{.CLI_ARGS}}
   bench:day:
     desc: "Benchmark a given day using hyperfine"
     cmds:
