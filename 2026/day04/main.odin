@@ -5,60 +5,34 @@ import "core:strings"
 import "core:fmt"
 import aoc "aoc:app"
 
-matches :: proc(code, pattern: []u8) -> bool {
-	p := len(pattern)
+start_pattern :: proc(len: int) -> []u8 {
+	p := make([dynamic]u8, len)
 
-	for i in 0..<len(code) {
-		if code[i] != pattern[i%p] && code[i] != '?' {
-			return false
-		}
-	}
+	for i in 0..<len do p[i] = '?'
 
-	return true
+	return p[:]
 }
 
-// This can't be the correct way
-get_letters :: proc(code: []u8) -> []u8 {
-	letters := [dynamic]u8{}
-	m := map[u8]bool {}
+get_pattern :: proc(code: []u8) -> []u8 {
+	for l in 1..<len(code) {
+		works := true
 
-	for l in code {
-		if l == '?' do continue
-		m[l] = true
-	}
+		pattern := start_pattern(l)
 
-	for k, _ in m {
-		append(&letters, k)
-	}
+		for i in 0..<len(code) {
+			if code[i] == '?' do continue
 
-	return letters[:]
-}
-
-check_pattern :: proc(code, pattern, letters: []u8) -> bool {
-	if idx, found := slice.linear_search(pattern, '?'); found {
-		for l in letters {
-			np := slice.clone(pattern)
-			np[idx] = l
-
-			if check_pattern(code, np, letters) {
-				return true
+			if pattern[i%l] == '?' {
+				pattern[i%l] = code[i]
+			} else if pattern[i%l] != code[i] {
+				works = false
+				break
 			}
 		}
-	}
 
-	return matches(code, pattern)
-}
-
-get_pattern :: proc (code: []u8) -> []u8 {
-	letters := get_letters(code)
-
-	if len(letters) == 0 do return code[0:1]
-
-	for i in 1..<len(code) {
-		matches := check_pattern(code, code[0:i], letters)
-
-		if matches {
-			return code[0:i]
+		delete(pattern)
+		if works {
+			return code[0:l]
 		}
 	}
 
