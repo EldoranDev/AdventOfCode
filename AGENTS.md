@@ -1,7 +1,7 @@
 # Agents.md
 
 ## Coding Instructions
-- You must not write code in this repository outside of the tests folder
+- You must not write code in this repository outside of the tests folder or the infrastructure of the repository
 
 ## Review Instructions
 - When asked for a review of a days solution, look at performance of the solution as well as if the code is written as idomatic odin code

@@ -38,6 +38,46 @@ tasks:
       - defer: rm ./aocday-bench
       - hyperfine -w 50 -N --runs 1000 "./aocday-bench {{ .CLI_ARGS }}"
 
+  bench:stats:
+    desc: "Benchmark both parts of a day and print median wall time, instructions and CPU cycles (DAY=5 [YEAR=2026] [RUNS=1000] [WARMUP=50] [CORE=2])"
+    silent: true
+    vars:
+      RUNS: '{{ .RUNS | default 1000 }}'
+      WARMUP: '{{ .WARMUP | default 50 }}'
+      CORE: '{{ .CORE | default 2 }}'
+      BIN: ./aocday-stats
+    preconditions:
+      - sh: test -f ./{{ .YEAR }}/day{{ .DAY_PADDED }}/main.odin
+        msg: "No solution at {{ .YEAR }}/day{{ .DAY_PADDED }}/main.odin (pick a day with DAY=<n>)"
+    cmds:
+      - >
+        odin build {{ .YEAR }}/day{{ .DAY_PADDED }}
+        {{ .COLLECTION }}
+        -out:{{ .BIN }} -o:speed
+      - defer: rm -f {{ .BIN }} {{ .BIN }}-p1.json {{ .BIN }}-p2.json
+      # Pinned to one core: without it, the scheduler moving the process adds ±40% noise.
+      - for: ['1', '2']
+        cmd: >
+          hyperfine -N --style none
+          --warmup {{ .WARMUP }} --runs {{ .RUNS }}
+          --export-json {{ .BIN }}-p{{ .ITEM }}.json
+          -n "Part {{ .ITEM }}" "taskset -c {{ .CORE }} {{ .BIN }} {{ .ITEM }}"
+      - echo "{{ .YEAR }} day {{ .DAY_PADDED }} (medians of {{ .RUNS }} runs, pinned to core {{ .CORE }})"
+      - |
+        jq -rs '
+          def time: if . == null then "n/a"
+            elif . < 0.001 then "\(. * 1e6 * 10 | round / 10) µs"
+            else "\(. * 1e3 * 100 | round / 100) ms" end;
+          def count: if . == null then "n/a"
+            elif . >= 1e6 then "\(. / 1e6 * 100 | round / 100) M"
+            elif . >= 1e3 then "\(. / 1e3 * 10 | round / 10) k"
+            else "\(. | round)" end;
+          .[].results[] | .summary as $s |
+            [.name, ($s.time_wall_clock.median | time), ($s.time_wall_clock.stddev | time),
+             ($s.instructions.median | count), ($s.cpu_cycles.median | count)] | @tsv
+        ' {{ .BIN }}-p1.json {{ .BIN }}-p2.json |
+        column -t -s "$(printf '\t')" -R 2,3,4,5 -N "Part,Wall time,σ,Instructions,CPU cycles"
+
   test:
     desc: "Run the tests for the aoclib"
     cmd: odin test ./tests -all-packages {{ .COLLECTION }} -vet -strict-style
