@@ -1,5 +1,6 @@
 package main
 
+import "core:container/queue"
 import ba "core:container/bit_array"
 import "core:text/regex"
 import "core:strconv"
@@ -113,22 +114,6 @@ calc_numbers :: proc(buttons: []Button, cache: ^map[string]struct{}, current: in
 	}
 }
 
-calc_all_numbers :: proc(buttons: []Button, cache: ^ba.Bit_Array, current: int) {
-	if current > 9999 {
-		return
-	}
-
-	if ba.unsafe_get(cache, current) {
-		return
-	}
-
-	ba.unsafe_set(cache, current)
-
-	for btn in buttons {
-		calc_all_numbers(buttons, cache, apply_button(current, btn))
-	}
-}
-
 get_buttons :: proc(line: string) -> []Button {
 	btns := make([dynamic]Button)
 	r, _ := regex.create("\\[(\\d)\\].?|\\[\\*(\\d)\\].?|\\[\\/(\\d)\\].?|\\[(\\d)->(\\d)\\].?|\\[(oct)\\].?|\\[(bksp)\\].?")
@@ -203,18 +188,29 @@ part1 :: proc(input: []string) -> string {
 }
 
 part2 :: proc(input: []string) -> string {
-	cache : ba.Bit_Array
-	ba.init(&cache, 9999)
-
+	numbers : ba.Bit_Array
+	ba.init(&numbers, 10_000)
+	res := 0
 	buttons := get_buttons(input[0])
 
-	calc_all_numbers(buttons[:], &cache, 0)
+	q : queue.Queue(int)
+	queue.init(&q)
 
-	itter := ba.make_iterator(&cache)
+	queue.append(&q, 0)
+	for queue.len(q) > 0 {
+		current := queue.dequeue(&q)
 
-	res := 0
-	for idx in ba.iterate_by_set(&itter) {
-		res += idx
+		for btn in buttons {
+			n := apply_button(current, btn)
+
+			if n > 9999 || ba.unsafe_get(&numbers, n) {
+				continue
+			}
+
+			res += n
+			queue.enqueue(&q, n)
+			ba.unsafe_set(&numbers, n)
+		}
 	}
 
 	return fmt.aprintf("%d", res)
