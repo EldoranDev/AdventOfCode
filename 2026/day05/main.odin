@@ -49,6 +49,10 @@ apply_button :: proc(current: int, btn: Button) -> int {
 		return current/b.number
 	case ButtonReplace:
 
+		if current == b.from {
+			return b.to
+		}
+
 		curr := current
 		mult := 1
 		n := 0
