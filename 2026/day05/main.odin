@@ -1,5 +1,6 @@
 package main
 
+import ba "core:container/bit_array"
 import "core:text/regex"
 import "core:strconv"
 import "core:strings"
@@ -71,10 +72,21 @@ apply_button :: proc(current: int, btn: Button) -> int {
 
 		return n
 	case ButtonOct:
-		num, ok := strconv.parse_int(fmt.aprintf("%o", current, allocator = context.temp_allocator))
-		assert(ok, "Invalid Number")
+		if current == 0 do return 0
 
-		return num
+		curr := current
+		mult := 1
+		n := 0
+
+		for curr > 0 {
+			v := curr % 8
+			curr /= 8
+
+			n += v * mult
+			mult *= 10
+		}
+
+		return n
 	case ButtonBkscp:
 		return current/10
 	}
@@ -101,16 +113,16 @@ calc_numbers :: proc(buttons: []Button, cache: ^map[string]struct{}, current: in
 	}
 }
 
-calc_all_numbers :: proc(buttons: []Button, cache: ^map[int]struct{}, current: int) {
+calc_all_numbers :: proc(buttons: []Button, cache: ^ba.Bit_Array, current: int) {
 	if current > 9999 {
 		return
 	}
 
-	if current in cache {
+	if ba.unsafe_get(cache, current) {
 		return
 	}
 
-	cache[current] = {}
+	ba.unsafe_set(cache, current)
 
 	for btn in buttons {
 		calc_all_numbers(buttons, cache, apply_button(current, btn))
@@ -191,14 +203,18 @@ part1 :: proc(input: []string) -> string {
 }
 
 part2 :: proc(input: []string) -> string {
-	cache := make(map[int]struct{})
+	cache : ba.Bit_Array
+	ba.init(&cache, 9999)
+
 	buttons := get_buttons(input[0])
 
 	calc_all_numbers(buttons[:], &cache, 0)
 
+	itter := ba.make_iterator(&cache)
+
 	res := 0
-	for key, _ in cache {
-		res += key
+	for idx in ba.iterate_by_set(&itter) {
+		res += idx
 	}
 
 	return fmt.aprintf("%d", res)
