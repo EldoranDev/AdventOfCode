@@ -8,6 +8,11 @@ import "core:strings"
 import "core:fmt"
 import aoc "aoc:app"
 
+State :: struct {
+	number: int,
+	depth: int,
+}
+
 Button :: union {
 	ButtonNumber,
 	ButtonMult,
@@ -16,7 +21,6 @@ Button :: union {
 	ButtonOct,
 	ButtonBkscp,
 }
-
 
 ButtonNumber :: struct {
 	number: int
@@ -95,9 +99,8 @@ apply_button :: proc(current: int, btn: Button) -> int {
 	unreachable()
 }
 
-
-calc_numbers :: proc(buttons: []Button, cache: ^map[string]struct{}, current: int, depth: int) {
-	hk := fmt.aprintf("%d-%d", current, depth)
+calc_numbers :: proc(buttons: []Button, cache: ^map[State]struct{}, current: int, depth: int) {
+	hk := State{current, depth}
 
 	if hk in cache {
 		return
@@ -162,29 +165,25 @@ parse_button :: proc(r: regex.Regular_Expression, inp: string) -> Button {
 }
 
 part1 :: proc(input: []string) -> string {
-	cache := make(map[string]struct{})
+	cache := make(map[State]struct{})
 	buttons := get_buttons(input[0])
 
 	calc_numbers(buttons[:], &cache, 0, 0)
 
 	res := 0
-	numbers := make(map[int]bool)
+	seen := make(map[int]struct{})
 
-	for key, _ in cache {
-		split := strings.split(key, "-")
-		num, ok := strconv.parse_int(split[0])
-		assert(ok, "Invlaid Number")
-
-		if _, ok := numbers[num]; ok {
+	for state, _ in cache {
+		if state.number in seen {
 			continue
 		}
 
-		numbers[num] = true
+		seen[state.number] = {}
 
-		res += num
+		res += state.number
 	}
 
-	return fmt.aprintf("%d", res)
+	return fmt.tprintf("%d", res)
 }
 
 part2 :: proc(input: []string) -> string {
@@ -213,7 +212,7 @@ part2 :: proc(input: []string) -> string {
 		}
 	}
 
-	return fmt.aprintf("%d", res)
+	return fmt.tprintf("%d", res)
 }
 
 main :: proc() {
