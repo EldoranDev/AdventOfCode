@@ -36,7 +36,7 @@ tasks:
         {{ .COLLECTION }}
         -out:./aocday-bench -o:speed
       - defer: rm ./aocday-bench
-      - hyperfine -w 2 -N "./aocday-bench {{ .CLI_ARGS }}"
+      - hyperfine -w 50 -N --runs 1000 "./aocday-bench {{ .CLI_ARGS }}"
 
   test:
     desc: "Run the tests for the aoclib"

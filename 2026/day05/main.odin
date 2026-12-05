@@ -29,8 +29,8 @@ ButtonDivide :: struct {
 }
 
 ButtonReplace :: struct {
-	from: string,
-	to: string,
+	from: int,
+	to: int,
 }
 
 ButtonOct :: struct {}
@@ -42,52 +42,51 @@ apply_button :: proc(current: int, btn: Button) -> int {
 	case ButtonNumber:
 		if current == 0 do return b.number
 
-		num, ok := strconv.parse_int(fmt.aprintf("%d%d", current, b.number, allocator = context.temp_allocator))
-		assert(ok, "Invalid Number")
-
-		return num
+		return current * 10 + b.number
 	case ButtonMult:
 		return current*b.number
 	case ButtonDivide:
 		return current/b.number
 	case ButtonReplace:
-		str := fmt.aprintf("%d", current, allocator = context.temp_allocator)
-		out, _ := strings.replace_all(str, b.from, b.to)
 
-		num, ok := strconv.parse_int(out)
-		assert(ok, "Invalid number")
+		curr := current
+		mult := 1
+		n := 0
 
-		return num
+		for curr > 0 {
+			v := curr % 10
+			curr = curr / 10
+
+			if v == b.from {
+				v = b.to
+			}
+
+			n += v*mult
+			mult *= 10
+		}
+
+		return n
 	case ButtonOct:
 		num, ok := strconv.parse_int(fmt.aprintf("%o", current, allocator = context.temp_allocator))
 		assert(ok, "Invalid Number")
 
 		return num
 	case ButtonBkscp:
-		str := fmt.aprintf("%d", current, allocator = context.temp_allocator)
-
-		if len(str) == 1 {
-			return 0
-		}
-
-		num, ok := strconv.parse_int(str[0:len(str)-1])
-
-		return num
+		return current/10
 	}
 
-	assert(false, "unknown button type")
-	return -1
+	unreachable()
 }
 
 
-calc_numbers :: proc(buttons: []Button, cache: ^map[string]bool, current: int, depth: int) {
+calc_numbers :: proc(buttons: []Button, cache: ^map[string]struct{}, current: int, depth: int) {
 	hk := fmt.aprintf("%d-%d", current, depth)
 
 	if hk in cache {
 		return
 	}
 
-	cache[hk] = true
+	cache[hk] = {}
 
 	if depth == 3 {
 		return
@@ -98,7 +97,7 @@ calc_numbers :: proc(buttons: []Button, cache: ^map[string]bool, current: int, d
 	}
 }
 
-calc_all_numbers :: proc(buttons: []Button, cache: ^map[int]bool, current: int) {
+calc_all_numbers :: proc(buttons: []Button, cache: ^map[int]struct{}, current: int) {
 	if current > 9999 {
 		return
 	}
@@ -107,7 +106,7 @@ calc_all_numbers :: proc(buttons: []Button, cache: ^map[int]bool, current: int) 
 		return
 	}
 
-	cache[current] = true
+	cache[current] = {}
 
 	for btn in buttons {
 		calc_all_numbers(buttons, cache, apply_button(current, btn))
@@ -141,7 +140,11 @@ parse_button :: proc(r: regex.Regular_Expression, inp: string) -> Button {
 
 			return ButtonDivide{num}
 		case strings.contains(match.groups[0], "->"):
-			return ButtonReplace{match.groups[1], match.groups[2]}
+			from, fok := strconv.parse_int(match.groups[1])
+			to, tok := strconv.parse_int(match.groups[2])
+			assert(fok && tok, "Invalid button")
+
+			return ButtonReplace{from, to}
 		case match.groups[1] == "bksp":
 			return ButtonBkscp{}
 		case match.groups[1] == "oct":
@@ -158,7 +161,7 @@ parse_button :: proc(r: regex.Regular_Expression, inp: string) -> Button {
 }
 
 part1 :: proc(input: []string) -> string {
-	cache := make(map[string]bool)
+	cache := make(map[string]struct{})
 	buttons := get_buttons(input[0])
 
 	calc_numbers(buttons[:], &cache, 0, 0)
@@ -184,7 +187,7 @@ part1 :: proc(input: []string) -> string {
 }
 
 part2 :: proc(input: []string) -> string {
-	cache := make(map[int]bool)
+	cache := make(map[int]struct{})
 	buttons := get_buttons(input[0])
 
 	calc_all_numbers(buttons[:], &cache, 0)
