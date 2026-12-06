@@ -1,5 +1,6 @@
 package main
 
+import "core:math/linalg"
 import aoc "aoc:app"
 import am "aoc:math"
 import "core:fmt"
@@ -27,6 +28,11 @@ ModActions :: enum {
 
 List :: map[int]^Led
 Grid :: map[am.Point2]^Led
+
+Transform :: struct {
+    swap: bool,
+    sign: am.Point2,
+}
 
 add_connection :: proc(grid: ^List, from, to: int) {
 	if !(from in grid) {
@@ -84,9 +90,9 @@ place_last :: proc(grid: ^Grid, list: ^List, node: ^Led, mode: PlaceMode) -> ^Le
 	return nil
 }
 
-build_grid :: proc(input: []string) -> (^Grid, ^List, int) {
+build_grid :: proc(input: []string) -> (Grid, ^List, int) {
 	nodes := new(List)
-	grid := new(Grid)
+	grid := make(Grid)
 
 	// Parse the Input
 	for line in input {
@@ -112,9 +118,9 @@ build_grid :: proc(input: []string) -> (^Grid, ^List, int) {
 	}
 	assert(start != nil)
 
-	place_node(grid, start, start.pos)
-	place_node(grid, nodes[start.connections[0]], start.pos + am.Point2{1, 0})
-	place_node(grid, nodes[start.connections[1]], start.pos + am.Point2{0, 1})
+	place_node(&grid, start, start.pos)
+	place_node(&grid, nodes[start.connections[0]], start.pos + am.Point2{1, 0})
+	place_node(&grid, nodes[start.connections[1]], start.pos + am.Point2{0, 1})
 
 	row := 0
 
@@ -124,14 +130,14 @@ build_grid :: proc(input: []string) -> (^Grid, ^List, int) {
 	next: ^Led = get_next(nodes, a, b)
 
 	for next != nil {
-		place_node(grid, next, am.Point2{a.pos.x, b.pos.y})
+		place_node(&grid, next, am.Point2{a.pos.x, b.pos.y})
 
-		a = place_last(grid, nodes, a, .Horizontal)
+		a = place_last(&grid, nodes, a, .Horizontal)
 		if a == nil {
 			row += 1
 
 			a = grid[am.Point2{1, row}]
-			b = place_last(grid, nodes, grid[am.Point2{0, row}], .Vertical)
+			b = place_last(&grid, nodes, grid[am.Point2{0, row}], .Vertical)
 
 			if b == nil {
 				break
@@ -143,37 +149,48 @@ build_grid :: proc(input: []string) -> (^Grid, ^List, int) {
 		next = get_next(nodes, a, b)
 	}
 
-	last := place_last(grid, nodes, a, .Horizontal)
+	last := place_last(&grid, nodes, a, .Horizontal)
 
 	return grid, nodes, row
 }
 
-move_grid :: proc(grid: ^Grid, offset: am.Point2, size: int) -> ^Grid {
-	ng := new(Grid)
-
-	for y in 0 ..< size {
-		for x in 0 ..< size {
-			p := am.Point2{x, y}
-
-			ng[offset + p] = grid[p]
-			ng[offset + p].pos = offset + p
-		}
-	}
-
-	return ng
+apply :: proc(t: Transform, p: am.Point2) -> am.Point2 {
+	q := p.yx if t.swap else p
+	return q * t.sign
 }
 
-get_actions :: proc(offOld1, offOld2, offOld3, offNew1, offNew2, offNew3: am.Point2) -> []ModActions {
-	actions := make([dynamic]ModActions)
+is_mirror :: proc(t: Transform) -> bool {
+	det := t.sign.x * t.sign.y
+	if t.swap do det = -det
+	return det < 0
+}
 
-	fmt.println(offOld1, offOld2, offOld3)
-	fmt.println(offNew1, offNew2, offNew3)
+find_transform :: proc(current, target: []am.Point2) -> (Transform, bool) {
+    for swap in ([]bool{true, false}) {
+        for sx in ([]int{1, -1}) {
+			for sy in ([]int{1, -1}) {
+				t := Transform{swap, {sx, sy}}
+				ok := true
+				for p, i in current {
+					if apply(t, p) != target[i] { ok = false; break }
+				}
+				if ok do return t, true
+			}
+		}
+    }
 
-	if offOld1 == offNew1 || offOld2 == offNew2 {
-		return actions[:]
-	}
+    return Transform{}, false
+}
 
-	return actions[:]
+transfor_grid :: proc(grid: ^Grid, transform: Transform, offset: am.Point2) -> Grid {
+    out := make(Grid)
+
+    for p, led in grid {
+        led.pos = apply(transform, led.pos) + offset
+        out[led.pos] = led
+    }
+
+    return out
 }
 
 part1 :: proc(input: []string) -> string {
@@ -183,24 +200,32 @@ part1 :: proc(input: []string) -> string {
 }
 
 part2 :: proc(input: []string) -> string {
-	grid, nodes, size := build_grid(input)
+    grid, nodes, size := build_grid(input)
 
-	actions := get_actions(
-		nodes[1].pos - nodes[2].pos,
-		nodes[1].pos - nodes[3].pos,
-		nodes[2].pos - nodes[3].pos,
-		am.Point2{11, 20} - am.Point2{10, 22},
-		am.Point2{11, 20} - am.Point2{12, 20},
-		am.Point2{10, 22} - am.Point2{12, 20},
-	)
+	p1 := am.Point2{11, 20}
+	p2 := am.Point2{10, 22}
+	p3 := am.Point2{12, 20}
 
-	defer delete(actions)
+	target := 7
 
+    t, na := find_transform(
+        []am.Point2{
+            nodes[1].pos - nodes[2].pos,
+            nodes[1].pos - nodes[3].pos,
+            nodes[2].pos - nodes[3].pos,
+        },
+        []am.Point2{
+            p1 - p2,
+            p1 - p3,
+            p2 - p3,
+        },
+    )
 
-	move_grid(grid, am.Point2{11, 20} - am.Point2{10, 22}, size)
-	fmt.println(nodes[7])
+    if na {
+        grid = transfor_grid(&grid, t, p1 - nodes[1].pos)
+    }
 
-	return fmt.tprintf("%d", nodes[7])
+	return fmt.tprintf("%d", nodes[target].pos)
 }
 
 main :: proc() {
