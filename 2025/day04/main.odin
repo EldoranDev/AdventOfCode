@@ -1,10 +1,10 @@
 package main
 
-import "core:simd"
-import "base:intrinsics"
-import "core:fmt"
 import aoc "aoc:app"
 import m "aoc:math"
+import "base:intrinsics"
+import "core:fmt"
+import "core:simd"
 
 // How many bytes/cells we process per SIMD instruction.
 // 32 lanes of u8 = one 256-bit vector register (e.g. AVX2 on x86,
@@ -14,11 +14,11 @@ import m "aoc:math"
 LANES :: 16
 
 Floor :: struct {
-	data:   []u8, // flat, padded grid — see build_floor for the layout
-	w, h:   int,  // *logical* width/height (what the puzzle input actually has)
+	data:     []u8, // flat, padded grid — see build_floor for the layout
+	w, h:     int, // *logical* width/height (what the puzzle input actually has)
 	w_padded: int, // w rounded up to a multiple of LANES — used for the scan loop
-	stride: int,  // real distance between the start of one row and the next
-	              // in `data` — this is w + 2, NOT w, because of padding
+	stride:   int, // real distance between the start of one row and the next
+	// in `data` — this is w + 2, NOT w, because of padding
 }
 
 // -----------------------------------------------------------------
@@ -63,10 +63,7 @@ index :: #force_inline proc(f: Floor, x, y: int) -> int {
 	return row_offset(f, y) + x
 }
 
-Directions :: [8]m.Point2 {
-	{0, -1}, {0, 1}, {1, -1}, {1, 0},
-	{1, 1}, {-1, 0}, {-1, 1}, {-1, -1},
-}
+Directions :: [8]m.Point2{{0, -1}, {0, 1}, {1, -1}, {1, 0}, {1, 1}, {-1, 0}, {-1, 1}, {-1, -1}}
 
 build_floor :: proc(input: []string) -> Floor {
 	w := len(input[0])
@@ -121,7 +118,7 @@ get_accessible :: proc(floor: Floor, list: ^[dynamic]m.Point2) -> []m.Point2 {
 		// which panics. A [^]u8 has no length attached, so indexing
 		// it is raw pointer arithmetic: no check, no panic, and it
 		// correctly reads into the padding bytes we set up earlier.
-		row       := ([^]u8)(&floor.data[row_offset(floor, y)])
+		row := ([^]u8)(&floor.data[row_offset(floor, y)])
 		row_above := ([^]u8)(&floor.data[row_offset(floor, y - 1)])
 		row_below := ([^]u8)(&floor.data[row_offset(floor, y + 1)])
 
@@ -156,12 +153,12 @@ get_accessible :: proc(floor: Floor, list: ^[dynamic]m.Point2) -> []m.Point2 {
 			// instead of one cell at a time in a scalar loop.
 			sum: #simd[LANES]u8
 			sum += simd_load(&row_above[x - 1]) // NW
-			sum += simd_load(&row_above[x])     // N
+			sum += simd_load(&row_above[x]) // N
 			sum += simd_load(&row_above[x + 1]) // NE
-			sum += simd_load(&row[x - 1])       // W
-			sum += simd_load(&row[x + 1])       // E
+			sum += simd_load(&row[x - 1]) // W
+			sum += simd_load(&row[x + 1]) // E
 			sum += simd_load(&row_below[x - 1]) // SW
-			sum += simd_load(&row_below[x])     // S
+			sum += simd_load(&row_below[x]) // S
 			sum += simd_load(&row_below[x + 1]) // SE
 
 			// Vector compare: for each of the 32 lanes, is sum < 4?
@@ -195,18 +192,18 @@ get_accessible :: proc(floor: Floor, list: ^[dynamic]m.Point2) -> []m.Point2 {
 }
 
 part1 :: proc(input: []string) -> string {
-	floor := build_floor(input);
+	floor := build_floor(input)
 
-	list : [dynamic]m.Point2
+	list: [dynamic]m.Point2
 	defer delete(list)
 
 	get_accessible(floor, &list)
 
-    return fmt.aprintf("%d", len(list), allocator = context.temp_allocator)
+	return fmt.aprintf("%d", len(list), allocator = context.temp_allocator)
 }
 
 part2 :: proc(input: []string) -> string {
-	floor := build_floor(input);
+	floor := build_floor(input)
 	sum := 0
 
 	list: [dynamic]m.Point2
@@ -228,16 +225,11 @@ part2 :: proc(input: []string) -> string {
 		}
 	}
 
-    return fmt.aprintf("%d", sum, allocator = context.temp_allocator)
+	return fmt.aprintf("%d", sum, allocator = context.temp_allocator)
 }
 
 main :: proc() {
-	result := aoc.run_day(
-		2025,
-		4,
-		part1,
-		part2,
-	)
+	result := aoc.run_day(2025, 4, part1, part2)
 
 	fmt.println(result)
 }

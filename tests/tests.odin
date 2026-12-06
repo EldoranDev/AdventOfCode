@@ -1,4 +1,4 @@
 package tests
 
-@require import "array2d"
-@require import "math"
+@(require) import "array2d"
+@(require) import "math"

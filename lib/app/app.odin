@@ -1,18 +1,18 @@
 package app
 
-import "core:strings"
 import "core:fmt"
 import "core:os"
 import "core:strconv"
+import "core:strings"
 import "core:time"
 
 import "aoc:io"
 
-run_day :: proc (
+run_day :: proc(
 	year: int,
 	day: int,
-	part1: proc([]string) -> string,
-	part2: proc([]string) -> string,
+	part1: proc(_: []string) -> string,
+	part2: proc(_: []string) -> string,
 ) -> string {
 	defer free_all(context.temp_allocator)
 

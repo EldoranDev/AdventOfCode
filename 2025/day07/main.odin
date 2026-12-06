@@ -1,10 +1,10 @@
 package main
 
-import "core:strings"
-import "core:fmt"
 import aoc "aoc:app"
 import a2d "aoc:array2d"
 import am "aoc:math"
+import "core:fmt"
+import "core:strings"
 
 part1 :: proc(input: []string) -> string {
 	grid := a2d.input_to_grid(input)
@@ -12,7 +12,7 @@ part1 :: proc(input: []string) -> string {
 
 	queue: [dynamic]am.Point2
 
-	append(&queue, am.Point2{ start, 0})
+	append(&queue, am.Point2{start, 0})
 
 	a2d.set(&grid, start, 0, ".")
 
@@ -32,16 +32,16 @@ part1 :: proc(input: []string) -> string {
 			}
 
 			switch a2d.get(grid, beam.x, beam.y) {
-				case ".":
-					a2d.set(&grid, beam.x, beam.y, "|")
-					beam += am.Point2{0, 1}
-				case "|":
-					cont = false
-				case "^":
-					append(&queue, am.Point2{ beam.x - 1, beam.y}, am.Point2{ beam.x + 1, beam.y})
-					count += 1
+			case ".":
+				a2d.set(&grid, beam.x, beam.y, "|")
+				beam += am.Point2{0, 1}
+			case "|":
+				cont = false
+			case "^":
+				append(&queue, am.Point2{beam.x - 1, beam.y}, am.Point2{beam.x + 1, beam.y})
+				count += 1
 
-					cont = false
+				cont = false
 			}
 		}
 
@@ -50,26 +50,23 @@ part1 :: proc(input: []string) -> string {
 	return fmt.aprintf("%d", count, allocator = context.temp_allocator)
 }
 
-p2_grid : a2d.Grid(string)
-p2_cache : map[am.Point2]int
+p2_grid: a2d.Grid(string)
+p2_cache: map[am.Point2]int
 
 part2 :: proc(input: []string) -> string {
 	p2_grid = a2d.input_to_grid(input)
 	p2_cache = make(map[am.Point2]int, context.temp_allocator)
 
-	start := am.Point2{
-		strings.index(input[0], "S"),
-		0,
-	}
+	start := am.Point2{strings.index(input[0], "S"), 0}
 
 	a2d.set(&p2_grid, start.x, start.y, ".")
 
 	res := count(start)
 
-    return fmt.aprintf("%d", res, allocator = context.temp_allocator)
+	return fmt.aprintf("%d", res, allocator = context.temp_allocator)
 }
 
-count :: proc (start: am.Point2) -> int {
+count :: proc(start: am.Point2) -> int {
 	cnt, ok := p2_cache[start]
 	if ok {
 		return cnt
@@ -78,7 +75,7 @@ count :: proc (start: am.Point2) -> int {
 	pos := start
 
 	for {
-		if !a2d.is_save(p2_grid, pos.x, pos.y){
+		if !a2d.is_save(p2_grid, pos.x, pos.y) {
 			p2_cache[start] = 1
 			return 1
 		}
@@ -97,12 +94,7 @@ count :: proc (start: am.Point2) -> int {
 }
 
 main :: proc() {
-	result := aoc.run_day(
-		2025,
-		7,
-		part1,
-		part2,
-	)
+	result := aoc.run_day(2025, 7, part1, part2)
 
 	fmt.println(result)
 }

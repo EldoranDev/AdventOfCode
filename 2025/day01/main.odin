@@ -1,19 +1,19 @@
 package main
 
+import aoc "aoc:app"
 import "core:fmt"
 import "core:strconv"
-import aoc "aoc:app"
 
 LockSize :: 100
 
 Rotation :: struct {
-	dir: byte,
-	amount: int
+	dir:    byte,
+	amount: int,
 }
 
 Rotations :: [dynamic]Rotation
 
-parse_rotations :: proc (input: []string) -> Rotations {
+parse_rotations :: proc(input: []string) -> Rotations {
 	rots := make(Rotations, len(input))
 	for line in input {
 		num, ok := strconv.parse_int(line[1:])
@@ -62,7 +62,7 @@ part2 :: proc(input: []string) -> string {
 	count := 0
 
 	for rot in rots {
-		for i in 0..<rot.amount {
+		for i in 0 ..< rot.amount {
 			if rot.dir == 'R' {
 				dial += 1
 			} else {
@@ -85,12 +85,7 @@ part2 :: proc(input: []string) -> string {
 }
 
 main :: proc() {
-	result := aoc.run_day(
-		2025,
-		1,
-		part1,
-		part2,
-	)
+	result := aoc.run_day(2025, 1, part1, part2)
 
 	fmt.println(result)
 }

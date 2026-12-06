@@ -1,7 +1,7 @@
 package main
 
-import "core:fmt"
 import aoc "aoc:app"
+import "core:fmt"
 
 findHighest :: proc(inp: []int, num_batteries: int, acc := 0, taken := 0) -> int {
 	if taken == num_batteries {
@@ -17,7 +17,7 @@ findHighest :: proc(inp: []int, num_batteries: int, acc := 0, taken := 0) -> int
 		}
 	}
 
-	return findHighest(inp[highest[1]+1:], num_batteries, acc * 10 +  highest[0], taken + 1)
+	return findHighest(inp[highest[1] + 1:], num_batteries, acc * 10 + highest[0], taken + 1)
 }
 
 parse_input :: proc(input: []string) -> [][]int {
@@ -61,12 +61,7 @@ part2 :: proc(input: []string) -> string {
 }
 
 main :: proc() {
-	result := aoc.run_day(
-		2025,
-		3,
-		part1,
-		part2,
-	)
+	result := aoc.run_day(2025, 3, part1, part2)
 
 	fmt.println(result)
 }
