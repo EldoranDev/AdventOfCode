@@ -1,8 +1,8 @@
 package aoc_io
 
+import "core:fmt"
 import "core:os"
 import "core:strings"
-import "core:fmt"
 
 // Reads the input file and splits it into lines.
 // The returned lines are slices into `buffer` (no per-line copies), so they
@@ -12,7 +12,11 @@ read_input :: proc(
 	day: int,
 	test: bool,
 	allocator := context.allocator,
-) -> (lines: []string, buffer: []byte, ok: bool) {
+) -> (
+	lines: []string,
+	buffer: []byte,
+	ok: bool,
+) {
 	postfix := test ? "in-test" : "in"
 	path := fmt.tprintf("inputs/%d/%02d.%s", year, day, postfix)
 
@@ -36,10 +40,7 @@ read_input :: proc(
 	return list[:], data, true
 }
 
-get_input_groups :: proc (
-	input: []string,
-	allocator := context.allocator,
-) -> [][]string {
+get_input_groups :: proc(input: []string, allocator := context.allocator) -> [][]string {
 	groups := make([dynamic][]string, allocator = allocator)
 	group := make([dynamic]string, allocator = allocator)
 

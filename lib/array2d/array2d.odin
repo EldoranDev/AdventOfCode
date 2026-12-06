@@ -1,15 +1,15 @@
 package aoc_array2d
 
-import "core:slice"
-import "core:fmt"
-import "core:strings"
-import "core:mem"
 import "base:intrinsics"
+import "core:fmt"
+import "core:mem"
+import "core:slice"
+import "core:strings"
 
 Grid :: struct($T: typeid) {
-	data: []T,
+	data:          []T,
 	width, height: int,
-	allocator: mem.Allocator,
+	allocator:     mem.Allocator,
 }
 
 make_grid :: proc($T: typeid, width, height: int, allocator := context.temp_allocator) -> Grid(T) {
@@ -26,13 +26,13 @@ make_grid_from :: proc(a: [][]$T, allocator := context.temp_allocator) -> Grid(T
 	height := len(a[0])
 
 	grid := Grid(T) {
-		data = make([]T, width * height, allocator),
-		width = width,
-		height = height,
+		data      = make([]T, width * height, allocator),
+		width     = width,
+		height    = height,
 		allocator = allocator,
 	}
 
-	for y in 0..<height {
+	for y in 0 ..< height {
 		set_row(&grid, y, a[y])
 	}
 
@@ -47,9 +47,9 @@ input_to_grid :: proc(input: []string, allocator := context.temp_allocator) -> G
 
 	data := make([]string, width * height, allocator)
 	grid := Grid(string) {
-		height = height,
-		width = width,
-		data = data,
+		height    = height,
+		width     = width,
+		data      = data,
 		allocator = allocator,
 	}
 
@@ -70,18 +70,18 @@ destroy :: proc(g: ^Grid($T)) {
 }
 
 @(private)
-idx :: #force_inline proc (g: Grid($T), x, y: int, loc := #caller_location) -> int {
+idx :: #force_inline proc(g: Grid($T), x, y: int, loc := #caller_location) -> int {
 	assert(0 <= x && x < g.width, "x out of range", loc)
 	assert(0 <= y && y < g.height, "y out of range", loc)
 
 	return y * g.width + x
 }
 
-get :: #force_inline proc (g: Grid($T), x, y: int, loc := #caller_location) -> T {
+get :: #force_inline proc(g: Grid($T), x, y: int, loc := #caller_location) -> T {
 	return g.data[idx(g, x, y, loc)]
 }
 
-set :: #force_inline proc (g: ^Grid($T), x, y: int, val: T, loc := #caller_location) {
+set :: #force_inline proc(g: ^Grid($T), x, y: int, val: T, loc := #caller_location) {
 	g.data[idx(g^, x, y, loc)] = val
 }
 
@@ -92,14 +92,14 @@ set_row :: proc(g: ^Grid($T), y: int, val: []T, loc := #caller_location) {
 }
 
 row :: #force_inline proc(g: Grid($T), y: int) -> []T {
-	return g.data[y * g.width:y*g.width+g.width]
+	return g.data[y * g.width:y * g.width + g.width]
 }
 
 rotate_cw :: proc(a: Grid($T), allocator := context.temp_allocator) -> Grid(T) {
 	b := make_grid(T, a.height, a.width, allocator)
 
-	for y in 0..<a.height {
-		for x in 0..<a.width {
+	for y in 0 ..< a.height {
+		for x in 0 ..< a.width {
 			b.data[idx(b, a.height - 1 - y, x)] = get(a, x, y)
 		}
 	}
@@ -118,9 +118,9 @@ rotate_ccw :: proc(a: Grid($T), allocator := context.temp_allocator) -> Grid(T) 
 flip_horizontal :: proc(a: Grid($T), allocator := context.temp_allocator) -> Grid(T) {
 	g := make_grid(T, a.width, a.height, allocator)
 
-	for y in 0..<a.height {
+	for y in 0 ..< a.height {
 		src, dst := row(a, y), row(g, y)
-		for x in 0..<a.width {
+		for x in 0 ..< a.width {
 			dst[a.width - 1 - x] = src[x]
 		}
 	}
@@ -128,10 +128,10 @@ flip_horizontal :: proc(a: Grid($T), allocator := context.temp_allocator) -> Gri
 	return g
 }
 
-clone_column :: proc(a: Grid($T), column: int, allocator := context.temp_allocator) -> []T{
+clone_column :: proc(a: Grid($T), column: int, allocator := context.temp_allocator) -> []T {
 	col := make([]T, a.height)
 
-	for row in 0..<a.height {
+	for row in 0 ..< a.height {
 		col[row] = get(a, column, row)
 	}
 
@@ -154,12 +154,12 @@ equals :: proc(a: Grid($T), b: Grid(T)) -> bool {
 	return true
 }
 
-print :: proc (g: Grid($T), allocator := context.temp_allocator) {
+print :: proc(g: Grid($T), allocator := context.temp_allocator) {
 	sb := strings.builder_make(allocator)
 	defer strings.builder_destroy(&sb)
 
-	for y in 0..<g.height {
-		for x in 0..<g.width {
+	for y in 0 ..< g.height {
+		for x in 0 ..< g.width {
 			fmt.sbprint(&sb, get(g, x, y))
 		}
 

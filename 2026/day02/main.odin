@@ -1,10 +1,10 @@
 package main
 
-import "core:slice"
-import "aoc:array"
-import "core:strings"
-import "core:fmt"
 import aoc "aoc:app"
+import "aoc:array"
+import "core:fmt"
+import "core:slice"
+import "core:strings"
 
 Waypoints :: enum u8 {
 	R = 'r',
@@ -15,7 +15,7 @@ Waypoints :: enum u8 {
 	V = 'v',
 }
 
-get_pos :: #force_inline proc (a: Waypoints) -> int {
+get_pos :: #force_inline proc(a: Waypoints) -> int {
 	switch a {
 	case .R:
 		return 0
@@ -34,7 +34,7 @@ get_pos :: #force_inline proc (a: Waypoints) -> int {
 	return -1
 }
 
-get_key :: #force_inline proc (a: Waypoints) -> int {
+get_key :: #force_inline proc(a: Waypoints) -> int {
 	switch a {
 	case .R:
 		return 0
@@ -53,7 +53,7 @@ get_key :: #force_inline proc (a: Waypoints) -> int {
 	return -1
 }
 
-get_distance :: proc (a, b: Waypoints) -> int {
+get_distance :: proc(a, b: Waypoints) -> int {
 	d := get_pos(b) - get_pos(a)
 
 	if d == 0 {
@@ -67,7 +67,7 @@ get_distance :: proc (a, b: Waypoints) -> int {
 
 part1 :: proc(input: []string) -> string {
 	dist := 0
-	pos : Waypoints = .R
+	pos: Waypoints = .R
 
 	for c in input[0] {
 		n := Waypoints(c)
@@ -76,7 +76,7 @@ part1 :: proc(input: []string) -> string {
 		pos = n
 	}
 
-    return fmt.aprintf("%d", dist)
+	return fmt.aprintf("%d", dist)
 }
 
 part2 :: proc(input: []string) -> string {
@@ -84,23 +84,23 @@ part2 :: proc(input: []string) -> string {
 		return Waypoints(c[0])
 	})
 
-	C := [6]int {}
+	C := [6]int{}
 
 	for j in inp do C[get_key(j)] += 1
 
-	for m in 1..<6 {
-		C[m] += C[m-1]
+	for m in 1 ..< 6 {
+		C[m] += C[m - 1]
 	}
 
 	B := make([]Waypoints, len(inp))
 
-	for j := len(inp)-1; j >= 0; j -= 1 {
-		B[C[get_key(inp[j])]-1] = inp[j]
+	for j := len(inp) - 1; j >= 0; j -= 1 {
+		B[C[get_key(inp[j])] - 1] = inp[j]
 		C[get_key(inp[j])] -= 1
 	}
 
 	dist := 0
-	pos : Waypoints = .R
+	pos: Waypoints = .R
 
 	for c in B {
 		n := Waypoints(c)
@@ -109,16 +109,11 @@ part2 :: proc(input: []string) -> string {
 		pos = n
 	}
 
-    return fmt.aprintf("%d", dist)
+	return fmt.aprintf("%d", dist)
 }
 
 main :: proc() {
-	result := aoc.run_day(
-		2026,
-		2,
-		part1,
-		part2,
-	)
+	result := aoc.run_day(2026, 2, part1, part2)
 
 	fmt.println(result)
 }

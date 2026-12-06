@@ -1,30 +1,30 @@
 package main
 
+import aoc "aoc:app"
+import "core:fmt"
 import "core:slice"
 import "core:strings"
-import "core:fmt"
-import aoc "aoc:app"
 
 start_pattern :: proc(len: int) -> []u8 {
 	p := make([dynamic]u8, len)
 
-	for i in 0..<len do p[i] = '?'
+	for i in 0 ..< len do p[i] = '?'
 
 	return p[:]
 }
 
 get_pattern :: proc(code: []u8) -> []u8 {
-	for l in 1..<len(code) {
+	for l in 1 ..< len(code) {
 		works := true
 
 		pattern := start_pattern(l)
 
-		for i in 0..<len(code) {
+		for i in 0 ..< len(code) {
 			if code[i] == '?' do continue
 
-			if pattern[i%l] == '?' {
-				pattern[i%l] = code[i]
-			} else if pattern[i%l] != code[i] {
+			if pattern[i % l] == '?' {
+				pattern[i % l] = code[i]
+			} else if pattern[i % l] != code[i] {
 				works = false
 				break
 			}
@@ -40,14 +40,14 @@ get_pattern :: proc(code: []u8) -> []u8 {
 }
 
 part1 :: proc(input: []string) -> string {
-    ic := 0
+	ic := 0
 
-    for code in input {
-    	pattern := get_pattern(transmute([]u8)code)
-    	ic += len(pattern)
-    }
+	for code in input {
+		pattern := get_pattern(transmute([]u8)code)
+		ic += len(pattern)
+	}
 
-    return fmt.aprintf("%d", ic)
+	return fmt.aprintf("%d", ic)
 }
 
 part2 :: proc(input: []string) -> string {
@@ -58,16 +58,11 @@ part2 :: proc(input: []string) -> string {
 
 	pattern := get_pattern(transmute([]u8)strings.to_string(b))
 
-    return fmt.aprintf("%d", len(pattern))
+	return fmt.aprintf("%d", len(pattern))
 }
 
 main :: proc() {
-	result := aoc.run_day(
-		2026,
-		4,
-		part1,
-		part2,
-	)
+	result := aoc.run_day(2026, 4, part1, part2)
 
 	fmt.println(result)
 }

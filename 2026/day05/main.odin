@@ -1,16 +1,16 @@
 package main
 
-import "core:container/queue"
+import aoc "aoc:app"
 import ba "core:container/bit_array"
-import "core:text/regex"
+import "core:container/queue"
+import "core:fmt"
 import "core:strconv"
 import "core:strings"
-import "core:fmt"
-import aoc "aoc:app"
+import "core:text/regex"
 
 State :: struct {
 	number: int,
-	depth: int,
+	depth:  int,
 }
 
 Button :: union {
@@ -23,20 +23,20 @@ Button :: union {
 }
 
 ButtonNumber :: struct {
-	number: int
+	number: int,
 }
 
 ButtonMult :: struct {
-	number: int
+	number: int,
 }
 
 ButtonDivide :: struct {
-	number: int
+	number: int,
 }
 
 ButtonReplace :: struct {
 	from: int,
-	to: int,
+	to:   int,
 }
 
 ButtonOct :: struct {}
@@ -50,11 +50,10 @@ apply_button :: proc(current: int, btn: Button) -> int {
 
 		return current * 10 + b.number
 	case ButtonMult:
-		return current*b.number
+		return current * b.number
 	case ButtonDivide:
-		return current/b.number
+		return current / b.number
 	case ButtonReplace:
-
 		if current == b.from {
 			return b.to
 		}
@@ -71,7 +70,7 @@ apply_button :: proc(current: int, btn: Button) -> int {
 				v = b.to
 			}
 
-			n += v*mult
+			n += v * mult
 			mult *= 10
 		}
 
@@ -93,7 +92,7 @@ apply_button :: proc(current: int, btn: Button) -> int {
 
 		return n
 	case ButtonBkscp:
-		return current/10
+		return current / 10
 	}
 
 	unreachable()
@@ -119,7 +118,9 @@ calc_numbers :: proc(buttons: []Button, cache: ^map[State]struct{}, current: int
 
 get_buttons :: proc(line: string) -> []Button {
 	btns := make([dynamic]Button)
-	r, _ := regex.create("\\[(\\d)\\].?|\\[\\*(\\d)\\].?|\\[\\/(\\d)\\].?|\\[(\\d)->(\\d)\\].?|\\[(oct)\\].?|\\[(bksp)\\].?")
+	r, _ := regex.create(
+		"\\[(\\d)\\].?|\\[\\*(\\d)\\].?|\\[\\/(\\d)\\].?|\\[(\\d)->(\\d)\\].?|\\[(oct)\\].?|\\[(bksp)\\].?",
+	)
 
 	for inp in strings.split(line, " ") {
 		append(&btns, parse_button(r, inp))
@@ -133,31 +134,31 @@ parse_button :: proc(r: regex.Regular_Expression, inp: string) -> Button {
 	defer regex.destroy_capture(match)
 
 	switch {
-		case strings.contains(match.groups[0], "*"):
-			num, ok := strconv.parse_int(match.groups[1])
-			assert(ok, "Invalid button")
+	case strings.contains(match.groups[0], "*"):
+		num, ok := strconv.parse_int(match.groups[1])
+		assert(ok, "Invalid button")
 
-			return ButtonMult{num}
-		case strings.contains(match.groups[0], "/"):
-			num, ok := strconv.parse_int(match.groups[1])
-			assert(ok, "Invalid button")
+		return ButtonMult{num}
+	case strings.contains(match.groups[0], "/"):
+		num, ok := strconv.parse_int(match.groups[1])
+		assert(ok, "Invalid button")
 
-			return ButtonDivide{num}
-		case strings.contains(match.groups[0], "->"):
-			from, fok := strconv.parse_int(match.groups[1])
-			to, tok := strconv.parse_int(match.groups[2])
-			assert(fok && tok, "Invalid button")
+		return ButtonDivide{num}
+	case strings.contains(match.groups[0], "->"):
+		from, fok := strconv.parse_int(match.groups[1])
+		to, tok := strconv.parse_int(match.groups[2])
+		assert(fok && tok, "Invalid button")
 
-			return ButtonReplace{from, to}
-		case match.groups[1] == "bksp":
-			return ButtonBkscp{}
-		case match.groups[1] == "oct":
-			return ButtonOct{}
-		case:
-			num, ok := strconv.parse_int(match.groups[1])
-			assert(ok, "Invalid button")
+		return ButtonReplace{from, to}
+	case match.groups[1] == "bksp":
+		return ButtonBkscp{}
+	case match.groups[1] == "oct":
+		return ButtonOct{}
+	case:
+		num, ok := strconv.parse_int(match.groups[1])
+		assert(ok, "Invalid button")
 
-			return ButtonNumber{num}
+		return ButtonNumber{num}
 	}
 
 	assert(false)
@@ -187,12 +188,12 @@ part1 :: proc(input: []string) -> string {
 }
 
 part2 :: proc(input: []string) -> string {
-	numbers : ba.Bit_Array
+	numbers: ba.Bit_Array
 	ba.init(&numbers, 10_000)
 	res := 0
 	buttons := get_buttons(input[0])
 
-	q : queue.Queue(int)
+	q: queue.Queue(int)
 	queue.init(&q)
 
 	queue.append(&q, 0)
@@ -216,12 +217,7 @@ part2 :: proc(input: []string) -> string {
 }
 
 main :: proc() {
-	result := aoc.run_day(
-		2026,
-		5,
-		part1,
-		part2,
-	)
+	result := aoc.run_day(2026, 5, part1, part2)
 
 	fmt.println(result)
 }
