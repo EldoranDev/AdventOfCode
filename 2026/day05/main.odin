@@ -98,7 +98,7 @@ apply_button :: proc(current: int, btn: Button) -> int {
 	unreachable()
 }
 
-calc_numbers :: proc(buttons: []Button, cache: ^map[State]struct{}, current: int, depth: int) {
+calc_numbers :: proc(buttons: []Button, cache: ^map[State]struct {}, current: int, depth: int) {
 	hk := State{current, depth}
 
 	if hk in cache {
@@ -166,13 +166,13 @@ parse_button :: proc(r: regex.Regular_Expression, inp: string) -> Button {
 }
 
 part1 :: proc(input: []string) -> string {
-	cache := make(map[State]struct{})
+	cache := make(map[State]struct {})
 	buttons := get_buttons(input[0])
 
 	calc_numbers(buttons[:], &cache, 0, 0)
 
 	res := 0
-	seen := make(map[int]struct{})
+	seen := make(map[int]struct {})
 
 	for state, _ in cache {
 		if state.number in seen {

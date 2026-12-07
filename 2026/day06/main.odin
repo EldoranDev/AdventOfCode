@@ -1,9 +1,9 @@
 package main
 
-import "core:math/linalg"
 import aoc "aoc:app"
 import am "aoc:math"
 import "core:fmt"
+import "core:math/linalg"
 import "core:slice"
 import "core:strconv"
 import "core:strings"
@@ -30,8 +30,8 @@ List :: map[int]^Led
 Grid :: map[am.Point2]^Led
 
 Transform :: struct {
-    swap: bool,
-    sign: am.Point2,
+	swap: bool,
+	sign: am.Point2,
 }
 
 add_connection :: proc(grid: ^List, from, to: int) {
@@ -166,42 +166,42 @@ is_mirror :: proc(t: Transform) -> bool {
 }
 
 find_transform :: proc(current, target: []am.Point2) -> (Transform, bool) {
-    for swap in ([]bool{true, false}) {
-        for sx in ([]int{1, -1}) {
+	for swap in ([]bool{true, false}) {
+		for sx in ([]int{1, -1}) {
 			for sy in ([]int{1, -1}) {
 				t := Transform{swap, {sx, sy}}
 				ok := true
 				for p, i in current {
-					if apply(t, p) != target[i] { ok = false; break }
+					if apply(t, p) != target[i] {ok = false;break}
 				}
 				if ok do return t, true
 			}
 		}
-    }
+	}
 
-    return Transform{}, false
+	return Transform{}, false
 }
 
 transfor_grid :: proc(grid: ^Grid, transform: Transform) -> Grid {
-    out := make(Grid)
+	out := make(Grid)
 
-    for p, led in grid {
-        led.pos = apply(transform, led.pos)
-        out[led.pos] = led
-    }
+	for p, led in grid {
+		led.pos = apply(transform, led.pos)
+		out[led.pos] = led
+	}
 
-    return out
+	return out
 }
 
 move_grid :: proc(grid: ^Grid, offset: am.Point2) -> Grid {
-    out := make(Grid)
+	out := make(Grid)
 
-    for p, led in grid {
-        led.pos += offset
-        out[led.pos] = led
-    }
+	for p, led in grid {
+		led.pos += offset
+		out[led.pos] = led
+	}
 
-    return out
+	return out
 }
 
 part1 :: proc(input: []string) -> string {
@@ -211,32 +211,28 @@ part1 :: proc(input: []string) -> string {
 }
 
 part2 :: proc(input: []string) -> string {
-    grid, nodes, size := build_grid(input)
+	grid, nodes, size := build_grid(input)
 
-	p1 := am.Point2{47,30}
-	p2 := am.Point2{29,59}
-	p3 := am.Point2{56,35}
+	p1 := am.Point2{47, 30}
+	p2 := am.Point2{29, 59}
+	p3 := am.Point2{56, 35}
 
 	target := 2026
 
-    t, na := find_transform(
-        []am.Point2{
-            nodes[1].pos - nodes[2].pos,
-            nodes[1].pos - nodes[3].pos,
-            nodes[2].pos - nodes[3].pos,
-        },
-        []am.Point2{
-            p1 - p2,
-            p1 - p3,
-            p2 - p3,
-        },
-    )
+	t, na := find_transform(
+		[]am.Point2 {
+			nodes[1].pos - nodes[2].pos,
+			nodes[1].pos - nodes[3].pos,
+			nodes[2].pos - nodes[3].pos,
+		},
+		[]am.Point2{p1 - p2, p1 - p3, p2 - p3},
+	)
 
-    if na {
-        grid = transfor_grid(&grid, t)
-    }
+	if na {
+		grid = transfor_grid(&grid, t)
+	}
 
-    offset := p1 - nodes[1].pos
+	offset := p1 - nodes[1].pos
 
 	return fmt.tprintf("%d", nodes[target].pos + offset)
 }

@@ -20,7 +20,7 @@ map_to_int :: proc(input: []string, allocator := context.temp_allocator) -> []in
 	res := make([]int, len(input), allocator)
 
 	for line, i in input {
-		id, ok := strconv.parse_int(line); assert(ok)
+		id, ok := strconv.parse_int(line);assert(ok)
 
 		res[i] = id
 	}
