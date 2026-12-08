@@ -16,8 +16,8 @@ Range :: struct {
 parse_range :: proc(line: string) -> Range {
 	parts := strings.split(line, "-", allocator = context.temp_allocator)
 
-	from, fromOk := strconv.parse_int(parts[0]);assert(fromOk)
-	to, toOk := strconv.parse_int(parts[1]);assert(toOk)
+	from, fromOk := strconv.parse_int(parts[0]); assert(fromOk)
+	to, toOk := strconv.parse_int(parts[1]); assert(toOk)
 
 	return {from, to}
 }

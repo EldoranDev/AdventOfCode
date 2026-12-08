@@ -73,7 +73,7 @@ normalise :: proc(row: ^Row, pivot: string) {
 	scale := row.coefficient[pivot]
 
 	for key, value in row.coefficient {
-		row.coefficient[key] = value/scale
+		row.coefficient[key] = value / scale
 	}
 
 	row.rhs.x /= scale

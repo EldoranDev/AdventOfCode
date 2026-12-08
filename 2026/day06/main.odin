@@ -172,7 +172,7 @@ find_transform :: proc(current, target: []am.Point2) -> (Transform, bool) {
 				t := Transform{swap, {sx, sy}}
 				ok := true
 				for p, i in current {
-					if apply(t, p) != target[i] {ok = false;break}
+					if apply(t, p) != target[i] {ok = false; break}
 				}
 				if ok do return t, true
 			}

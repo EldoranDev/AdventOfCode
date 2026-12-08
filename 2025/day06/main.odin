@@ -104,7 +104,7 @@ part2 :: proc(input: []string) -> string {
 			}
 
 			n := strings.trim_space(num[:len(num) - offset])
-			num, ok := strconv.parse_int(n, 10);assert(ok, "could not parse number")
+			num, ok := strconv.parse_int(n, 10); assert(ok, "could not parse number")
 
 			append(&nums, num)
 		}
