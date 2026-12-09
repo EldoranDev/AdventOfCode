@@ -49,7 +49,7 @@ get_letter :: proc(seed: string, idx: int) -> rune {
 
 	n := idx - len(seed)
 
-	t := int(math.floor(am.get_triangular_root(n)))
+	t := int(am.get_triangular_root(n))
 	a := am.get_triangular_number(t+1) - n - 1
 
 	return get_letter(seed, t + a)
