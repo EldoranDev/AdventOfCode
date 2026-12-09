@@ -140,7 +140,10 @@ print_map :: proc(m: Map) {
 		for x in 0 ..< m.size.x {
 			t, ok := m.traces[am.Point2{x, y}]
 			assert(ok, "Invalid shape of map")
+
+			fmt.print(get_symbol_from_trace(t))
 		}
+		fmt.println()
 	}
 }
 
@@ -287,23 +290,35 @@ get_next_dir :: proc (t: Trace, d: Direction) -> Direction {
 	unreachable()
 }
 
-// Returns if the map consists of a single loop
-check_single_loop :: proc (m: ^Map) -> bool {
+// Returns if the map consists of a single loop and if its closed or not
+check_loop :: proc (m: ^Map, p: am.Point2) -> (full: bool, closed: bool) {
 	direction_map := [4]am.Point2{{0, -1}, {1, 0}, {0, 1}, {-1, 0}}
 
 	size := 1
+	curr := p
+	dir : Direction
 
-	curr := am.Point2{1, 0}
-	dir : Direction = .Right
+	#partial switch m.traces[p] {
+	case .Vertical: dir = .Up
+	case .Horizontal: dir = .Left
+	case .CornerBelowRight: dir = .Right
+	case .CornerBelowLeft: dir = .Left
+	case .CornerAboveRight: dir = .Right
+	case .CornerAboveLeft: dir = .Left
+	}
 
-	for curr != (am.Point2 {0, 0}) {
+	curr += direction_map[dir]
+
+	for curr != p {
+		if m.traces[curr] == .Damaged do return false, false
+
 		dir = get_next_dir(m.traces[curr], dir)
 		// Step
 		size += 1
 		curr += direction_map[dir]
 	}
 
-	return size == m.size.x * m.size.y - m.obs_count
+	return size == m.size.x * m.size.y - m.obs_count, true
 }
 
 get_options :: proc (m: ^Map, p: am.Point2) -> Trace_set {
@@ -344,7 +359,7 @@ solve_complex :: proc(m: ^Map) -> (Map, bool) {
 
 	t, found := find_unsolved(m)
 	if !found {
-		done := check_single_loop(m)
+		done, _ := check_loop(m, {0, 0})
 		return m^, done
 	}
 
@@ -356,7 +371,14 @@ solve_complex :: proc(m: ^Map) -> (Map, bool) {
 
 		solve_simple(&tempMap)
 
+		full, closed := check_loop(&tempMap, t)
+
+		if closed && !full {
+			continue
+		}
+
 		res, correct := solve_complex(&tempMap)
+
 		if correct {
 			return res, correct
 		}
@@ -369,6 +391,8 @@ part1 :: proc(input: []string) -> string {
 	m := parse_map(input)
 
 	solve_simple(&m)
+
+	print_map(m)
 
 	return fmt.tprintf("%d", get_cost(m))
 }
