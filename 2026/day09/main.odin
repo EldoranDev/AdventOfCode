@@ -2,7 +2,6 @@ package main
 
 import aoc "aoc:app"
 import am "aoc:math"
-import "core:container/queue"
 import "core:fmt"
 
 Trace :: enum {
@@ -75,6 +74,7 @@ get_symbol_from_trace :: proc(t: Trace) -> rune {
 Map :: struct {
 	traces: map[am.Point2]Trace,
 	size:   am.Point2,
+	obs_count: int,
 }
 
 // Input Parsing
@@ -90,6 +90,10 @@ parse_map :: proc(input: []string) -> Map {
 
 			t := get_trace_from_symbol(rune(input[y][x]))
 
+			if t == .Obstruction {
+				m.obs_count += 1
+			}
+
 			m.traces[am.Point2{x, y}] = t
 		}
 	}
@@ -97,6 +101,20 @@ parse_map :: proc(input: []string) -> Map {
 	m.size += 1
 
 	return m
+}
+
+clone_map :: proc(m: ^Map, allocator := context.allocator) -> Map {
+	nm := Map {
+		traces = make(map[am.Point2]Trace, len(m.traces), allocator),
+		size = { m.size.x, m.size.y },
+		obs_count = m.obs_count,
+	}
+
+	for k, v in m.traces {
+		nm.traces[k] = v
+	}
+
+	return nm
 }
 
 // Calculating the cost for p1/p2
@@ -122,11 +140,7 @@ print_map :: proc(m: Map) {
 		for x in 0 ..< m.size.x {
 			t, ok := m.traces[am.Point2{x, y}]
 			assert(ok, "Invalid shape of map")
-
-			fmt.print(get_symbol_from_trace(t))
 		}
-
-		fmt.println()
 	}
 }
 
@@ -240,41 +254,115 @@ get_trace_for_cons :: proc (c: Connection_Set) -> (Trace, bool) {
 	return .Obstruction, false
 }
 
+get_next_dir :: proc (t: Trace, d: Direction) -> Direction {
+	switch t {
+	case .CornerBelowRight:
+		if d == .Up do return .Right
+		if d == .Left do return .Down
+
+		assert(false, "Entered from invalid angle")
+	case .CornerBelowLeft:
+		if d == .Up do return .Left
+		if d == .Right do return .Down
+
+		assert(false, "Entered from invalid angle")
+	case .CornerAboveRight:
+		if d == .Down do return .Right
+		if d == .Left do return .Up
+
+		assert(false, "Entered from invalid angle")
+	case .CornerAboveLeft:
+		if d == .Down do return .Left
+		if d == .Right do return .Up
+	case .Horizontal:
+		fallthrough
+	case .Vertical:
+		return d
+	case .Obstruction:
+		fallthrough
+	case .Damaged:
+		assert(false, "Entered ivalid trace")
+	}
+
+	unreachable()
+}
+
+// Returns if the map consists of a single loop
+check_single_loop :: proc (m: ^Map) -> bool {
+	direction_map := [4]am.Point2{{0, -1}, {1, 0}, {0, 1}, {-1, 0}}
+
+	size := 1
+
+	curr := am.Point2{1, 0}
+	dir : Direction = .Right
+
+	for curr != (am.Point2 {0, 0}) {
+		dir = get_next_dir(m.traces[curr], dir)
+		// Step
+		size += 1
+		curr += direction_map[dir]
+	}
+
+	return size == m.size.x * m.size.y - m.obs_count
+}
+
 get_options :: proc (m: ^Map, p: am.Point2) -> Trace_set {
 	set := Trace_set{}
 
 	dirs := get_directions(m, p)
 	cons := get_connections(m, p)
 
-	fmt.println(dirs)
-	fmt.println(cons)
-
 	for c in cons {
+		// skipping that it detects itself
 		if c in dirs do continue
 
-		switch dirs + { c } {
-			case {.Up, .Down}:
-				set += { .Vertical}
-		}
-	}
+		// Get the trace that would work at that point
+		t, found := get_trace_for_cons(dirs + { c })
+		if !found do continue
 
-	fmt.println(set)
+		set += { t }
+	}
 
 	return set
 }
 
-solve_complex :: proc(m: ^Map) -> bool {
-	left := map[am.Point2]Trace_set{}
-
-	get_options(m, am.Point2{0, 2})
+find_unsolved :: proc (m: ^Map) -> (am.Point2, bool){
 	for y in 0..<m.size.y {
 		for x in 0..<m.size.x {
-			// p := am.Point2{x, y}
-			// left[p] = get_options(m, p)
+			p := am.Point2{x, y}
+			if m.traces[p] != .Damaged do continue
+
+			return p, true
 		}
 	}
 
-	return true
+	return {}, false
+}
+
+solve_complex :: proc(m: ^Map) -> (Map, bool) {
+	left := map[am.Point2]Trace_set{}
+
+	t, found := find_unsolved(m)
+	if !found {
+		done := check_single_loop(m)
+		return m^, done
+	}
+
+	options := get_options(m, t)
+
+	for opt in options {
+		tempMap := clone_map(m)
+		tempMap.traces[t] = opt
+
+		solve_simple(&tempMap)
+
+		res, correct := solve_complex(&tempMap)
+		if correct {
+			return res, correct
+		}
+	}
+
+	return {}, false
 }
 
 part1 :: proc(input: []string) -> string {
@@ -288,11 +376,9 @@ part1 :: proc(input: []string) -> string {
 part2 :: proc(input: []string) -> string {
 	m := parse_map(input)
 	solve_simple(&m)
-	solve_complex(&m)
+	res, _ := solve_complex(&m)
 
-	print_map(m)
-
-	return "not implemented"
+	return fmt.tprintf("%d", get_cost(res))
 }
 
 main :: proc() {
