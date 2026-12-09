@@ -277,13 +277,9 @@ get_next_dir :: proc (t: Trace, d: Direction) -> Direction {
 	case .CornerAboveLeft:
 		if d == .Down do return .Left
 		if d == .Right do return .Up
-	case .Horizontal:
-		fallthrough
-	case .Vertical:
+	case .Horizontal, .Vertical:
 		return d
-	case .Obstruction:
-		fallthrough
-	case .Damaged:
+	case .Obstruction, .Damaged:
 		assert(false, "Entered ivalid trace")
 	}
 
@@ -359,7 +355,7 @@ solve_complex :: proc(m: ^Map) -> (Map, bool) {
 
 	t, found := find_unsolved(m)
 	if !found {
-		done, _ := check_loop(m, {0, 0})
+		done, _ := check_loop(m, {3, 0})
 		return m^, done
 	}
 
@@ -371,6 +367,10 @@ solve_complex :: proc(m: ^Map) -> (Map, bool) {
 
 		solve_simple(&tempMap)
 
+
+		// TODO: this only finds loops in the trace placed this round
+		// not the ones that might start to exist because of the solve_simple now
+		// A check that discards those as well is required
 		full, closed := check_loop(&tempMap, t)
 
 		if closed && !full {
