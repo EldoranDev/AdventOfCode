@@ -1,9 +1,9 @@
 package main
 
-import "core:math"
 import aoc "aoc:app"
 import am "aoc:math"
 import "core:fmt"
+import "core:math"
 import "core:strconv"
 import "core:strings"
 
@@ -34,7 +34,7 @@ get_parameters :: proc(input: []string) -> (params: Parameters) {
 get_password :: proc(params: Parameters) -> string {
 	builder := strings.builder_make()
 
-	for n in params.start..<params.start+params.length {
+	for n in params.start ..< params.start + params.length {
 		strings.write_rune(&builder, get_letter(params.seed, n))
 	}
 
@@ -50,7 +50,7 @@ get_letter :: proc(seed: string, idx: int) -> rune {
 	n := idx - len(seed)
 
 	t := int(am.get_triangular_root(n))
-	a := am.get_triangular_number(t+1) - n - 1
+	a := am.get_triangular_number(t + 1) - n - 1
 
 	return get_letter(seed, t + a)
 }
