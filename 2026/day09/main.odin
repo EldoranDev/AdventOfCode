@@ -23,6 +23,7 @@ Direction :: enum {
 	Left,
 }
 
+Trace_set :: bit_set[Trace]
 Connection_Set :: bit_set[Direction]
 
 get_trace_from_symbol :: proc(r: rune) -> Trace {
@@ -76,6 +77,7 @@ Map :: struct {
 	size:   am.Point2,
 }
 
+// Input Parsing
 parse_map :: proc(input: []string) -> Map {
 	m := Map {
 		traces = make(map[am.Point2]Trace),
@@ -97,6 +99,7 @@ parse_map :: proc(input: []string) -> Map {
 	return m
 }
 
+// Calculating the cost for p1/p2
 get_cost :: proc(m: Map) -> int {
 	cost := 0
 
@@ -113,6 +116,7 @@ get_cost :: proc(m: Map) -> int {
 	return cost
 }
 
+// Debuging
 print_map :: proc(m: Map) {
 	for y in 0 ..< m.size.y {
 		for x in 0 ..< m.size.x {
@@ -180,37 +184,18 @@ get_directions :: proc(m: ^Map, p: am.Point2) -> Connection_Set {
 	return c
 }
 
-set_trace :: proc(m: ^Map, n: Connection_Set, p: am.Point2) -> bool {
-	switch n {
-	case {.Left, .Right}:
-		m.traces[p] = .Horizontal
-	case {.Up, .Down}:
-		m.traces[p] = .Vertical
-	case {.Up, .Right}:
-		m.traces[p] = .CornerAboveRight
-	case {.Up, .Left}:
-		m.traces[p] = .CornerAboveLeft
-	case {.Down, .Right}:
-		m.traces[p] = .CornerBelowRight
-	case {.Down, .Left}:
-		m.traces[p] = .CornerBelowLeft
-	case:
+solve_trace :: proc(m: ^Map, p: am.Point2,  c: Connection_Set) -> bool {
+	// Technically redudant
+	if m.traces[p] != .Damaged do return false
+
+	t, found := get_trace_for_cons(c)
+
+	if !found {
 		return false
 	}
 
+	m.traces[p] = t
 	return true
-}
-
-solve_restricted :: proc(m: ^Map, t: am.Point2) -> bool {
-	if m.traces[t] != .Damaged do return false
-	n := get_directions(m , t)
-	return set_trace(m, n, t)
-}
-
-solve_free :: proc(m: ^Map, t: am.Point2) -> bool {
-	if m.traces[t] != .Damaged do return false
-	n := get_connections(m, t)
-	return set_trace(m, n, t)
 }
 
 solve :: proc(m: ^Map) -> bool {
@@ -220,27 +205,93 @@ solve :: proc(m: ^Map) -> bool {
 		for x in 0 ..< m.size.x {
 			t := am.Point2{x, y}
 
-			edited |= solve_free(m, t)
-			edited |= solve_restricted(m, t)
+			edited |= solve_trace(m, t, get_connections(m, t))
+			edited |= solve_trace(m, t, get_directions(m, t))
 		}
 	}
 
 	return edited
 }
 
-part1 :: proc(input: []string) -> string {
-	m := parse_map(input)
-
+solve_simple :: proc(m: ^Map) {
 	edited := true
 
 	for edited {
-		edited = solve(&m)
+		edited = solve(m)
 	}
+}
+
+get_trace_for_cons :: proc (c: Connection_Set) -> (Trace, bool) {
+	switch c {
+	case {.Left, .Right}:
+		return .Horizontal, true
+	case {.Up, .Down}:
+		return .Vertical, true
+	case {.Up, .Right}:
+		return .CornerAboveRight, true
+	case {.Up, .Left}:
+		return .CornerAboveLeft, true
+	case {.Down, .Right}:
+		return .CornerBelowRight, true
+	case {.Down, .Left}:
+		return .CornerBelowLeft, true
+	}
+
+	return .Obstruction, false
+}
+
+get_options :: proc (m: ^Map, p: am.Point2) -> Trace_set {
+	set := Trace_set{}
+
+	dirs := get_directions(m, p)
+	cons := get_connections(m, p)
+
+	fmt.println(dirs)
+	fmt.println(cons)
+
+	for c in cons {
+		if c in dirs do continue
+
+		switch dirs + { c } {
+			case {.Up, .Down}:
+				set += { .Vertical}
+		}
+	}
+
+	fmt.println(set)
+
+	return set
+}
+
+solve_complex :: proc(m: ^Map) -> bool {
+	left := map[am.Point2]Trace_set{}
+
+	get_options(m, am.Point2{0, 2})
+	for y in 0..<m.size.y {
+		for x in 0..<m.size.x {
+			// p := am.Point2{x, y}
+			// left[p] = get_options(m, p)
+		}
+	}
+
+	return true
+}
+
+part1 :: proc(input: []string) -> string {
+	m := parse_map(input)
+
+	solve_simple(&m)
 
 	return fmt.tprintf("%d", get_cost(m))
 }
 
 part2 :: proc(input: []string) -> string {
+	m := parse_map(input)
+	solve_simple(&m)
+	solve_complex(&m)
+
+	print_map(m)
+
 	return "not implemented"
 }
 
