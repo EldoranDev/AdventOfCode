@@ -60,7 +60,7 @@ get_input_groups :: proc(input: []string, allocator := context.allocator) -> [][
 	return groups[:]
 }
 
-delete_input_groups :: proc (groups: [][]string) {
+delete_input_groups :: proc(groups: [][]string) {
 	for group in groups {
 		delete(group)
 	}

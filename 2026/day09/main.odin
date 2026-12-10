@@ -177,14 +177,14 @@ get_directions :: proc(m: ^Map, p: am.Point2) -> Connection_Set {
 		if !ok || t == .Obstruction || t == .Damaged do continue
 
 		if can_connect(dir, t) {
-			c |= { dir }
+			c |= {dir}
 		}
 	}
 
 	return c
 }
 
-solve_trace :: proc(m: ^Map, p: am.Point2,  c: Connection_Set) -> bool {
+solve_trace :: proc(m: ^Map, p: am.Point2, c: Connection_Set) -> bool {
 	// Technically redudant
 	if m.traces[p] != .Damaged do return false
 
@@ -221,7 +221,7 @@ solve_simple :: proc(m: ^Map) {
 	}
 }
 
-get_trace_for_cons :: proc (c: Connection_Set) -> (Trace, bool) {
+get_trace_for_cons :: proc(c: Connection_Set) -> (Trace, bool) {
 	switch c {
 	case {.Left, .Right}:
 		return .Horizontal, true
@@ -240,7 +240,7 @@ get_trace_for_cons :: proc (c: Connection_Set) -> (Trace, bool) {
 	return .Obstruction, false
 }
 
-get_options :: proc (m: ^Map, p: am.Point2) -> Trace_set {
+get_options :: proc(m: ^Map, p: am.Point2) -> Trace_set {
 	set := Trace_set{}
 
 	dirs := get_directions(m, p)
@@ -252,9 +252,9 @@ get_options :: proc (m: ^Map, p: am.Point2) -> Trace_set {
 	for c in cons {
 		if c in dirs do continue
 
-		switch dirs + { c } {
-			case {.Up, .Down}:
-				set += { .Vertical}
+		switch dirs + {c} {
+		case {.Up, .Down}:
+			set += {.Vertical}
 		}
 	}
 
@@ -267,8 +267,8 @@ solve_complex :: proc(m: ^Map) -> bool {
 	left := map[am.Point2]Trace_set{}
 
 	get_options(m, am.Point2{0, 2})
-	for y in 0..<m.size.y {
-		for x in 0..<m.size.x {
+	for y in 0 ..< m.size.y {
+		for x in 0 ..< m.size.x {
 			// p := am.Point2{x, y}
 			// left[p] = get_options(m, p)
 		}
