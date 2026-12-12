@@ -1,9 +1,9 @@
 package main
 
-import "core:strconv"
-import "core:text/regex"
 import aoc "aoc:app"
 import "core:fmt"
+import "core:strconv"
+import "core:text/regex"
 
 Operation :: enum {
 	None,
@@ -18,15 +18,14 @@ Condition :: enum {
 }
 
 Instr :: struct {
-	op: Operation,
-	x: int,
-
+	op:        Operation,
+	x:         int,
 	condition: Condition,
-	y: int
+	y:         int,
 }
 
 
-get_instructions :: proc (input: []string) -> []Instr {
+get_instructions :: proc(input: []string) -> []Instr {
 	instr := make([]Instr, len(input))
 
 	re, _ := regex.create("acc = (-?\\d+|acc) ([+-]) (-?\\d+|acc)(?: if acc ([><]) (-?\\d+|acc))?")

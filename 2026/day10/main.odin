@@ -16,14 +16,14 @@ Grid :: struct {
 }
 
 Robot :: struct {
-	start: am.Point2,
+	start:   am.Point2,
 	shelter: am.Point2,
 }
 
 PathNode :: struct($T: typeid) {
-	pos:    T,
-	g:      int,
-	f:      int,
+	pos: T,
+	g:   int,
+	f:   int,
 }
 
 PathNode_P1 :: PathNode(am.Point2)
@@ -31,8 +31,8 @@ PathNode_P2 :: PathNode([]am.Point2)
 
 InstructionNode :: struct {
 	state: []am.Point2,
-	g: int,
-	f: int,
+	g:     int,
+	f:     int,
 }
 
 Directions :: [4]am.Point2{{0, -1}, {1, 0}, {0, 1}, {-1, 0}}
@@ -78,10 +78,10 @@ key_of :: proc(v: []am.Point2) -> string {
 	return string(slice.to_bytes(v))
 }
 
-h :: proc (from: []am.Point2, to: []am.Point2) -> int {
+h :: proc(from: []am.Point2, to: []am.Point2) -> int {
 	worst := 0
 
-	for i in 0..<len(from) {
+	for i in 0 ..< len(from) {
 		dist := am.manhattan_distance(from[i], to[i])
 		if dist > worst {
 			worst = dist
@@ -93,7 +93,7 @@ h :: proc (from: []am.Point2, to: []am.Point2) -> int {
 
 find_path_simple :: proc(grid: Grid, from, to: am.Point2) -> (int, bool) {
 	pathNodes := make(map[am.Point2]PathNode_P1)
-	closed := make(map[am.Point2]struct{})
+	closed := make(map[am.Point2]struct {})
 	open: pq.Priority_Queue(PathNode_P1)
 
 	pq.init(pq = &open, less = compare, swap = pq.default_swap_proc(PathNode_P1))
@@ -156,7 +156,7 @@ find_path_simple :: proc(grid: Grid, from, to: am.Point2) -> (int, bool) {
 
 find_path_multi :: proc(grid: Grid, robots: []Robot) -> int {
 	pathNodes := make(map[string]PathNode_P2)
-	closedList := make(map[string]struct{})
+	closedList := make(map[string]struct {})
 	open: pq.Priority_Queue(PathNode_P2)
 
 	pq.init(pq = &open, less = compare, swap = pq.default_swap_proc(PathNode_P2))
@@ -235,7 +235,7 @@ get_robots :: proc(grid: Grid) -> []Robot {
 				continue
 			}
 
-			append(&robots, Robot{ start = start, shelter = shelter})
+			append(&robots, Robot{start = start, shelter = shelter})
 			break
 		}
 	}

@@ -1,19 +1,19 @@
 package main
 
-import "vendor:sdl3/ttf"
-import "base:runtime"
 import aoc "aoc:app"
 import "aoc:io"
 import am "aoc:math"
+import "base:runtime"
 import pq "core:container/priority_queue"
 import "core:fmt"
 import "core:text/regex"
+import "vendor:sdl3/ttf"
 
 Plan :: map[rune]Room
 
-Flat_Grid :: struct ($T: typeid) {
-	data: []T,
-	width: int,
+Flat_Grid :: struct($T: typeid) {
+	data:   []T,
+	width:  int,
 	height: int,
 }
 
@@ -26,30 +26,30 @@ Room :: struct {
 }
 
 Node :: struct {
-	g:   int,
-	f:   int,
+	g:     int,
+	f:     int,
 
 	// required to keep track of the position in the priority queues
 	// underlying slice and being able to fix its ordering
 	index: int,
-	key: Node_Key,
+	key:   Node_Key,
 }
 
 Node_Key :: struct {
-	pos: am.Point2,
+	pos:       am.Point2,
 	direction: Direction,
 }
 
 Cache_Key :: struct {
 	room:  rune,
 	level: int,
-	entry:  Direction,
-	exit:    Direction,
+	entry: Direction,
+	exit:  Direction,
 }
 
 Cache_Value :: struct {
 	length: int,
-	valid: bool
+	valid:  bool,
 }
 
 Cache :: map[Cache_Key]Cache_Value
@@ -62,15 +62,20 @@ Direction :: enum {
 	Left,
 }
 
-make_flat_grid :: proc ($T: typeid, width: int, height: int, allocator := context.allocator) -> Flat_Grid(T) {
+make_flat_grid :: proc(
+	$T: typeid,
+	width: int,
+	height: int,
+	allocator := context.allocator,
+) -> Flat_Grid(T) {
 	return Flat_Grid(T) {
 		data = make([]T, width * height, allocator),
 		width = width,
-		height = height
+		height = height,
 	}
 }
 
-delete_flat_grid :: proc (grid: Flat_Grid($T)) {
+delete_flat_grid :: proc(grid: Flat_Grid($T)) {
 	delete(grid.data)
 }
 
@@ -78,13 +83,20 @@ idx :: #force_inline proc(grid: Flat_Grid($T), p: am.Point2, loc := #caller_loca
 	return p.y * grid.width + p.x
 }
 
-get :: #force_inline proc (grid: Flat_Grid($T), p: am.Point2, loc := #caller_location) -> ^T {
+get :: #force_inline proc(grid: Flat_Grid($T), p: am.Point2, loc := #caller_location) -> ^T {
 	i := idx(grid, p)
 	runtime.bounds_check_error_loc(loc, i, len(grid.data))
 	return &grid.data[i]
 }
 
-get_safe :: #force_inline proc (grid: Flat_Grid($T), p: am.Point2, loc := #caller_location) -> (^T, bool) {
+get_safe :: #force_inline proc(
+	grid: Flat_Grid($T),
+	p: am.Point2,
+	loc := #caller_location,
+) -> (
+	^T,
+	bool,
+) {
 	i := idx(grid, p)
 	if i < 0 || i >= len(grid.data) do return nil, false
 
@@ -92,7 +104,7 @@ get_safe :: #force_inline proc (grid: Flat_Grid($T), p: am.Point2, loc := #calle
 	return &grid.data[i], true
 }
 
-set :: #force_inline proc (grid: ^Flat_Grid($T), p: am.Point2, val: T, loc := #caller_location) {
+set :: #force_inline proc(grid: ^Flat_Grid($T), p: am.Point2, val: T, loc := #caller_location) {
 	i := idx(grid^, p)
 	runtime.bounds_check_error_loc(loc, i, len(grid.data))
 	grid.data[i] = val
@@ -108,12 +120,12 @@ node_swap :: proc(q: []^Node, i, j: int) {
 	q[j].index = j
 }
 
-push_node :: proc (q: ^pq.Priority_Queue(^Node), n: ^Node) {
+push_node :: proc(q: ^pq.Priority_Queue(^Node), n: ^Node) {
 	n.index = pq.len(q^)
 	pq.push(q, n)
 }
 
-get_next :: #force_inline proc (room: Room, pos: am.Point2, level: int) -> (rune, bool) {
+get_next :: #force_inline proc(room: Room, pos: am.Point2, level: int) -> (rune, bool) {
 	if pos.x < 0 || pos.y < 0 || pos.x >= room.width || pos.y >= room.height do return ' ', false
 	if level == 0 {
 		r := get(room.mundane, pos)
@@ -125,10 +137,10 @@ get_next :: #force_inline proc (room: Room, pos: am.Point2, level: int) -> (rune
 	return get(room.recursive, pos)^, true
 }
 
-get_start :: proc (room: Room, dir: Direction) -> am.Point2 {
+get_start :: proc(room: Room, dir: Direction) -> am.Point2 {
 	switch dir {
 	case .Up:
-		return {room.width/2, room.height - 1}
+		return {room.width / 2, room.height - 1}
 	case .Right:
 		return {0, room.height / 2}
 	case .Left:
@@ -142,7 +154,7 @@ get_start :: proc (room: Room, dir: Direction) -> am.Point2 {
 	unreachable()
 }
 
-get_end :: proc (room: Room, dir: Direction) -> am.Point2 {
+get_end :: proc(room: Room, dir: Direction) -> am.Point2 {
 	switch dir {
 	case .Up:
 		return {room.width / 2, 0}
@@ -151,7 +163,7 @@ get_end :: proc (room: Room, dir: Direction) -> am.Point2 {
 	case .Left:
 		return {0, room.height / 2}
 	case .Down:
-		return {room.width/2, room.height - 1}
+		return {room.width / 2, room.height - 1}
 	case .None:
 		assert(false, "This should never happen")
 	}
@@ -159,7 +171,7 @@ get_end :: proc (room: Room, dir: Direction) -> am.Point2 {
 	unreachable()
 }
 
-dir_to_vec :: #force_inline proc (dir: Direction) -> am.Point2 {
+dir_to_vec :: #force_inline proc(dir: Direction) -> am.Point2 {
 	switch dir {
 	case .Up:
 		return {0, -1}
@@ -176,24 +188,42 @@ dir_to_vec :: #force_inline proc (dir: Direction) -> am.Point2 {
 	unreachable()
 }
 
-get_sub_cost :: proc(rooms: Plan, cache: ^Cache, room: Room, cell: am.Point2, entry, exit: Direction, level: int) -> (int, bool) {
+get_sub_cost :: proc(
+	rooms: Plan,
+	cache: ^Cache,
+	room: Room,
+	cell: am.Point2,
+	entry, exit: Direction,
+	level: int,
+) -> (
+	int,
+	bool,
+) {
 	sub := rooms[get(room.recursive, cell)^]
 
-    if level == 1 {
-        return get_cost_mondane(rooms, cache, entry, exit, sub)
-    }
+	if level == 1 {
+		return get_cost_mondane(rooms, cache, entry, exit, sub)
+	}
 
-    return get_cost_recursive(rooms, cache, entry, exit, sub, level - 1)
+	return get_cost_recursive(rooms, cache, entry, exit, sub, level - 1)
 }
 
-get_cost_mondane :: proc(rooms: Plan, cache: ^Cache, entry, exit: Direction, room: Room) -> (int, bool) {
+get_cost_mondane :: proc(
+	rooms: Plan,
+	cache: ^Cache,
+	entry, exit: Direction,
+	room: Room,
+) -> (
+	int,
+	bool,
+) {
 	key := Cache_Key{room.name, 0, entry, exit}
 	if val, ok := cache[key]; ok {
 		return val.length, val.valid
 	}
 
 	world := make_flat_grid(Node, room.width, room.height)
-	closed := make(map[am.Point2]struct{})
+	closed := make(map[am.Point2]struct {})
 	open: pq.Priority_Queue(^Node)
 
 	defer {
@@ -204,21 +234,17 @@ get_cost_mondane :: proc(rooms: Plan, cache: ^Cache, entry, exit: Direction, roo
 
 	pq.init(pq = &open, less = node_less, swap = node_swap)
 
-	for y in 0..<room.height {
-		for x in 0..<room.width {
+	for y in 0 ..< room.height {
+		for x in 0 ..< room.width {
 			if get(room.mundane, {x, y})^ != '.' do continue
 
 			pos := am.Point2{x, y}
 			nk := Node_Key {
-				pos = pos,
+				pos       = pos,
 				direction = .None,
 			}
 
-			set(&world, pos, (Node {
-				g = max(int),
-				index = -1,
-				key = nk
-			}))
+			set(&world, pos, (Node{g = max(int), index = -1, key = nk}))
 		}
 	}
 
@@ -236,7 +262,7 @@ get_cost_mondane :: proc(rooms: Plan, cache: ^Cache, entry, exit: Direction, roo
 		if curr.key.pos == goal {
 			cache[key] = Cache_Value {
 				length = curr.g,
-				valid = true,
+				valid  = true,
 			}
 
 			return cache[key].length, true
@@ -264,11 +290,20 @@ get_cost_mondane :: proc(rooms: Plan, cache: ^Cache, entry, exit: Direction, roo
 		}
 	}
 
-	cache[key] = Cache_Value {0, false}
+	cache[key] = Cache_Value{0, false}
 	return 0, false
 }
 
-get_cost_recursive :: proc(rooms: Plan, cache: ^Cache, entry, exit: Direction, room: Room, level: int) -> (int, bool) {
+get_cost_recursive :: proc(
+	rooms: Plan,
+	cache: ^Cache,
+	entry, exit: Direction,
+	room: Room,
+	level: int,
+) -> (
+	int,
+	bool,
+) {
 	key := Cache_Key{room.name, level, entry, exit}
 
 	// Distanc already computed in a different arm of the tree
@@ -292,19 +327,19 @@ get_cost_recursive :: proc(rooms: Plan, cache: ^Cache, entry, exit: Direction, r
 
 	// pre-fill the nodes for the world
 	// so that we can pass around references etc
-	for y in 0..<room.height {
-		for x in 0..<room.width {
+	for y in 0 ..< room.height {
+		for x in 0 ..< room.width {
 			pos := am.Point2{x, y}
 			for dir in Direction {
 				nk := Node_Key {
-					pos = pos,
+					pos       = pos,
 					direction = dir,
 				}
 
 				world[nk] = Node {
-					g = max(int),
+					g     = max(int),
 					index = -1,
-					key = nk,
+					key   = nk,
 				}
 			}
 		}
@@ -312,18 +347,18 @@ get_cost_recursive :: proc(rooms: Plan, cache: ^Cache, entry, exit: Direction, r
 
 	sk := Node_Key {
 		direction = entry,
-		pos = get_start(room, entry),
+		pos       = get_start(room, entry),
 	}
 
 	ek := Node_Key {
 		direction = .Up,
-		pos = {-1, -1}
+		pos       = {-1, -1},
 	}
 
 	world[ek] = Node {
-		g =  max(int),
+		g     = max(int),
 		index = -1,
-		key = ek,
+		key   = ek,
 	}
 
 	goal := get_end(room, exit)
@@ -346,7 +381,15 @@ get_cost_recursive :: proc(rooms: Plan, cache: ^Cache, entry, exit: Direction, r
 		closed[curr.key] = {}
 
 		if curr.key.pos == goal {
-			cost, valid := get_sub_cost(rooms, cache, room, curr.key.pos, curr.key.direction, exit, level)
+			cost, valid := get_sub_cost(
+				rooms,
+				cache,
+				room,
+				curr.key.pos,
+				curr.key.direction,
+				exit,
+				level,
+			)
 			if valid {
 				t := &world[ek]
 				tg := curr.g + cost
@@ -369,8 +412,8 @@ get_cost_recursive :: proc(rooms: Plan, cache: ^Cache, entry, exit: Direction, r
 			p := curr.key.pos + dir_to_vec(dir)
 
 			nk := Node_Key {
-				pos = p,
-				direction = dir
+				pos       = p,
+				direction = dir,
 			}
 
 			if nk in closed do continue
@@ -381,7 +424,15 @@ get_cost_recursive :: proc(rooms: Plan, cache: ^Cache, entry, exit: Direction, r
 			// to complex
 			if !found do continue
 
-			cost, valid := get_sub_cost(rooms, cache, room, curr.key.pos, curr.key.direction, dir, level)
+			cost, valid := get_sub_cost(
+				rooms,
+				cache,
+				room,
+				curr.key.pos,
+				curr.key.direction,
+				dir,
+				level,
+			)
 
 			// Tried to go from a side to another side of the sub room
 			// without their being a path
@@ -391,7 +442,7 @@ get_cost_recursive :: proc(rooms: Plan, cache: ^Cache, entry, exit: Direction, r
 			// +1 to step over into the other node
 			g := curr.g + cost + 1
 
-			n  := &world[nk]
+			n := &world[nk]
 
 			// Node can already be reached over a quicker way
 			if n.g <= g do continue
@@ -409,7 +460,7 @@ get_cost_recursive :: proc(rooms: Plan, cache: ^Cache, entry, exit: Direction, r
 		}
 	}
 
-	cache[key] = Cache_Value {0, false}
+	cache[key] = Cache_Value{0, false}
 	return 0, false
 }
 
@@ -458,7 +509,7 @@ part1 :: proc(input: []string) -> string {
 	// Only one check required, as we start with room T and that only has 1 door
 	// on each of the sides, so the recursive nature never causes more slots to be needed
 	// to be searched.
-	cost, found := get_cost_recursive(plan, &cache, .Right, .Right , plan['T'], 1 + 8)
+	cost, found := get_cost_recursive(plan, &cache, .Right, .Right, plan['T'], 1 + 8)
 	assert(found, "Did not find a path")
 
 	return fmt.tprintf("%d", cost)
