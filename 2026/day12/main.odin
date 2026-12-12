@@ -516,7 +516,7 @@ part1 :: proc(input: []string) -> string {
 }
 
 part2 :: proc(input: []string) -> string {
-	return "not implemented"
+	return "⭐"
 }
 
 main :: proc() {
